@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { listMyRepos } from '../../api/repos.js';
-import { HomeIcon, LogoutIcon, UserIcon, GitHubIcon } from '../../components/Icons.jsx';
+import {
+  HomeIcon,
+  LogoutIcon,
+  UserIcon,
+  GitHubIcon,
+  SettingsIcon,
+} from '../../components/Icons.jsx';
 import './Workspace.css';
 
 export const repoPath = (id) => `/mypage/repos/${id}`;
@@ -21,8 +27,16 @@ export default function WorkspaceLayout() {
   const [repos, setRepos] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const github = user?.github;
+
+  // 레포 목록은 GitHub 연동으로 가져오므로, 연동되지 않았으면 비워 둠
   useEffect(() => {
     if (!userKey) return;
+    if (!github) {
+      setRepos([]);
+      setLoading(false);
+      return;
+    }
     let alive = true;
     setLoading(true);
     listMyRepos(userKey).then((data) => {
@@ -33,7 +47,7 @@ export default function WorkspaceLayout() {
     return () => {
       alive = false;
     };
-  }, [userKey]);
+  }, [userKey, github]);
 
   if (!isLoggedIn) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
@@ -54,6 +68,9 @@ export default function WorkspaceLayout() {
           <NavLink to="/mypage" end className="ws__link">
             <HomeIcon width={18} height={18} /> 홈
           </NavLink>
+          <NavLink to="/mypage/settings" className="ws__link">
+            <SettingsIcon width={18} height={18} /> 설정
+          </NavLink>
         </nav>
 
         <div className="ws__section">
@@ -64,6 +81,8 @@ export default function WorkspaceLayout() {
 
           {loading ? (
             <p className="ws__empty">불러오는 중…</p>
+          ) : !github ? (
+            <p className="ws__empty">GitHub 연동이 필요해요.</p>
           ) : repos.length === 0 ? (
             <p className="ws__empty">참여 중인 레포가 없어요.</p>
           ) : (
