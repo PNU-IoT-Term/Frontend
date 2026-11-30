@@ -1,44 +1,79 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { getRepoItems } from '../../api/repos.js';
+import { listDocs, deleteDoc } from '../../api/docs.js';
+import { accountKey } from '../../api/auth.js';
 import {
   PullRequestIcon,
   IssueIcon,
+  NoteIcon,
   TeamIcon,
   GitHubIcon,
   SearchIcon,
   ChevronRightIcon,
   ExternalIcon,
   ShieldIcon,
+  PlusIcon,
 } from '../../components/Icons.jsx';
+import { repoPath } from './WorkspaceLayout.jsx';
 
 const TABS = [
   { id: 'all', label: '전체' },
+  { id: 'doc', label: '작성한 글' },
   { id: 'pr', label: 'Pull Requests' },
   { id: 'issue', label: 'Issues' },
 ];
 
-const STATE_LABEL = { open: '열림', merged: '머지됨', closed: '닫힘' };
+const STATE_LABEL = { open: '진행 중', merged: '머지됨', closed: '닫힘', resolved: '해결됨' };
+const TYPE_ICON = { pr: PullRequestIcon, issue: IssueIcon, doc: NoteIcon };
+
+// 직접 작성한 글을 PR/Issue와 같은 목록 형태로 맞춤
+const docToItem = (doc) => ({
+  ...doc,
+  key: `doc-${doc.id}`,
+  type: 'doc',
+  labels: [],
+  verified: 0,
+});
 
 export default function RepoPage() {
   const { owner, name } = useParams();
   const id = `${owner}/${name}`;
-  const { repos, loading } = useOutletContext();
+  const { user, repos, loading } = useOutletContext();
+  const location = useLocation();
 
   // GitHub에서 참여 중인 레포만 접근 가능
   const repo = repos.find((r) => r.id === id);
 
   const [items, setItems] = useState(null);
 
+  const load = useCallback(async () => {
+    const [gh, docs] = await Promise.all([getRepoItems(id), listDocs(id)]);
+    return [
+      ...docs.map(docToItem),
+      ...gh.map((i) => ({ ...i, key: `${i.type}-${i.number}` })),
+    ];
+  }, [id]);
+
   useEffect(() => {
     if (!repo) return;
     let alive = true;
     setItems(null);
-    getRepoItems(id).then((data) => alive && setItems(data));
+    load().then((data) => alive && setItems(data));
     return () => {
       alive = false;
     };
-  }, [id, repo]);
+  }, [repo, load]);
+
+  const handleDelete = async (item) => {
+    if (!window.confirm(`'${item.title}' 글을 삭제할까요?`)) return;
+    try {
+      await deleteDoc(id, user, item.id);
+      setItems(await load());
+    } catch (err) {
+      window.alert(err.message || '삭제하지 못했어요.');
+    }
+  };
 
   if (loading) return <div className="ws-page ws-muted">불러오는 중…</div>;
 
@@ -67,7 +102,12 @@ export default function RepoPage() {
             <GitHubIcon width={15} height={15} /> {repo.id}
           </a>
         </p>
-        <h1>{repo.name}</h1>
+        <div className="repo-head__title">
+          <h1>{repo.name}</h1>
+          <Link to={`${repoPath(id)}/new`} className="btn btn--primary btn--sm">
+            <PlusIcon width={16} height={16} /> 새 글 쓰기
+          </Link>
+        </div>
         <p>{repo.description}</p>
 
         <dl className="props">
@@ -94,13 +134,20 @@ export default function RepoPage() {
         </dl>
       </header>
 
-      <RepoItems key={id} items={items} />
+      <RepoItems
+        key={id}
+        items={items}
+        initialTab={location.state?.tab ?? 'all'}
+        repoId={id}
+        myKey={accountKey(user)}
+        onDelete={handleDelete}
+      />
     </div>
   );
 }
 
-function RepoItems({ items }) {
-  const [tab, setTab] = useState('all');
+function RepoItems({ items, initialTab, repoId, myKey, onDelete }) {
+  const [tab, setTab] = useState(initialTab);
   const [query, setQuery] = useState('');
   const [state, setState] = useState('all');
   const [env, setEnv] = useState(null);
@@ -120,7 +167,14 @@ function RepoItems({ items }) {
       .filter(
         (i) =>
           !q ||
-          [i.title, `#${i.number}`, i.summary.problem, i.summary.cause, i.summary.solution]
+          [
+            i.title,
+            i.number ? `#${i.number}` : '',
+            i.summary.problem,
+            i.summary.cause,
+            i.summary.solution,
+            i.body ?? '',
+          ]
             .join(' ')
             .toLowerCase()
             .includes(q),
@@ -167,32 +221,51 @@ function RepoItems({ items }) {
         </select>
       </div>
 
-      <div className="env-filter" aria-label="개발 환경 필터">
-        <button
-          type="button"
-          className={`env-filter__chip${env === null ? ' is-active' : ''}`}
-          onClick={() => setEnv(null)}
-        >
-          모든 환경
-        </button>
-        {envOptions.map((e) => (
+      {envOptions.length > 0 && (
+        <div className="env-filter" aria-label="개발 환경 필터">
           <button
-            key={e}
             type="button"
-            className={`env-filter__chip${env === e ? ' is-active' : ''}`}
-            onClick={() => setEnv(env === e ? null : e)}
+            className={`env-filter__chip${env === null ? ' is-active' : ''}`}
+            onClick={() => setEnv(null)}
           >
-            {e}
+            모든 환경
           </button>
-        ))}
-      </div>
+          {envOptions.map((e) => (
+            <button
+              key={e}
+              type="button"
+              className={`env-filter__chip${env === e ? ' is-active' : ''}`}
+              onClick={() => setEnv(env === e ? null : e)}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+      )}
 
       {filtered.length === 0 ? (
-        <p className="ws-muted">조건에 맞는 항목이 없어요.</p>
+        tab === 'doc' && count('doc') === 0 ? (
+          <div className="ws-empty">
+            <NoteIcon width={28} height={28} />
+            <h3>아직 작성한 글이 없어요</h3>
+            <p>이 레포에서 겪은 문제와 해결 과정을 직접 기록해 보세요.</p>
+            <Link to={`${repoPath(repoId)}/new`} className="btn btn--primary btn--sm">
+              새 글 쓰기
+            </Link>
+          </div>
+        ) : (
+          <p className="ws-muted">조건에 맞는 항목이 없어요.</p>
+        )
       ) : (
         <ul className="item-list">
           {filtered.map((item) => (
-            <ItemRow key={`${item.type}-${item.number}`} item={item} />
+            <ItemRow
+              key={item.key}
+              item={item}
+              repoId={repoId}
+              mine={item.type === 'doc' && item.authorKey === myKey}
+              onDelete={onDelete}
+            />
           ))}
         </ul>
       )}
@@ -200,9 +273,9 @@ function RepoItems({ items }) {
   );
 }
 
-function ItemRow({ item }) {
+function ItemRow({ item, repoId, mine, onDelete }) {
   const [open, setOpen] = useState(false);
-  const Icon = item.type === 'pr' ? PullRequestIcon : IssueIcon;
+  const Icon = TYPE_ICON[item.type];
   const { problem, cause, solution } = item.summary;
 
   return (
@@ -214,12 +287,15 @@ function ItemRow({ item }) {
         aria-expanded={open}
       >
         <ChevronRightIcon className="item__chevron" width={16} height={16} />
-        <span className={`item__icon item__icon--${item.state}`} title={STATE_LABEL[item.state]}>
+        <span
+          className={`item__icon item__icon--${item.type === 'doc' ? 'doc' : item.state}`}
+          title={item.type === 'doc' ? '작성한 글' : STATE_LABEL[item.state]}
+        >
           <Icon width={16} height={16} />
         </span>
         <span className="item__title">
           {item.title}
-          <span className="item__num">#{item.number}</span>
+          {item.number && <span className="item__num">#{item.number}</span>}
         </span>
         <span className="item__meta">
           {item.verified > 0 && (
@@ -233,18 +309,20 @@ function ItemRow({ item }) {
 
       {open && (
         <div className="item__body">
-          <div className="item__tags">
-            {item.env.map((e) => (
-              <span key={e} className="chip chip--env">
-                {e}
-              </span>
-            ))}
-            {item.labels.map((l) => (
-              <span key={l} className="chip">
-                {l}
-              </span>
-            ))}
-          </div>
+          {(item.env.length > 0 || item.labels.length > 0) && (
+            <div className="item__tags">
+              {item.env.map((e) => (
+                <span key={e} className="chip chip--env">
+                  {e}
+                </span>
+              ))}
+              {item.labels.map((l) => (
+                <span key={l} className="chip">
+                  {l}
+                </span>
+              ))}
+            </div>
+          )}
 
           <dl className="summary">
             <div>
@@ -261,14 +339,27 @@ function ItemRow({ item }) {
             </div>
           </dl>
 
+          {item.body && <p className="item__memo">{item.body}</p>}
+
           <footer className="item__foot">
             <span>
               {item.author} · {item.updatedAt}
               {item.related.length > 0 && <> · 관련 {item.related.map((n) => `#${n}`).join(', ')}</>}
             </span>
-            <a href={item.url} target="_blank" rel="noreferrer">
-              GitHub에서 보기 <ExternalIcon width={14} height={14} />
-            </a>
+            {item.type === 'doc' ? (
+              mine && (
+                <span className="item__actions">
+                  <Link to={`${repoPath(repoId)}/docs/${item.id}/edit`}>수정</Link>
+                  <button type="button" onClick={() => onDelete(item)}>
+                    삭제
+                  </button>
+                </span>
+              )
+            ) : (
+              <a href={item.url} target="_blank" rel="noreferrer">
+                GitHub에서 보기 <ExternalIcon width={14} height={14} />
+              </a>
+            )}
           </footer>
         </div>
       )}

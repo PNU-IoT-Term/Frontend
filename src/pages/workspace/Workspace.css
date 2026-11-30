@@ -840,3 +840,226 @@
     width: 100%;
   }
 }
+
+/* ============ Repo docs (직접 작성 글) ============ */
+.repo-head__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.item__icon--doc {
+  color: var(--primary);
+}
+
+.state--resolved {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+.item__memo {
+  margin-top: 12px;
+  padding: 0 4px;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+
+.summary dd {
+  white-space: pre-wrap;
+}
+
+.item__actions {
+  display: inline-flex;
+  gap: 12px;
+}
+
+.item__actions a,
+.item__actions button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.item__actions a:hover {
+  color: var(--primary);
+}
+
+.item__actions button:hover {
+  color: var(--danger);
+}
+
+/* ============ Doc editor ============ */
+.editor__crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 32px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.editor__crumbs a:hover {
+  color: var(--text);
+}
+
+.editor__title {
+  width: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.editor__title::placeholder {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
+.editor__props {
+  margin-bottom: 32px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.editor__props > div {
+  grid-template-columns: 120px 1fr;
+}
+
+/* 태그 입력 (개발 환경, 관련 PR·Issue) */
+.tag-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.tag-input:hover {
+  background: var(--bg-subtle);
+}
+
+.tag-input:focus-within {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.tag-input__field {
+  flex: 1;
+  min-width: 180px;
+  height: 26px;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.tag-input__field::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.tag-input__error {
+  width: 100%;
+  margin: 2px 0 0 6px;
+}
+
+.chip--removable button {
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.chip--removable button:hover {
+  opacity: 1;
+}
+
+.editor__sections {
+  display: grid;
+  gap: 28px;
+}
+
+.editor__section label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.editor__req {
+  margin-left: 4px;
+  color: var(--danger);
+}
+
+.editor__section textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  resize: none;
+  overflow: hidden;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.editor__section textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.editor__section textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.editor__actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 32px;
+  padding: 16px 0;
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+}
+
+@media (max-width: 560px) {
+  .editor__title {
+    font-size: 1.7rem;
+  }
+
+  .editor__props > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
