@@ -37,8 +37,11 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // 설정 화면에서 프로필·GitHub 연동이 바뀌었을 때 현재 사용자 정보 갱신
+  const updateUser = login;
+
   return (
-    <AuthContext.Provider value={{ user, isLoggedIn: !!user, login, logout }}>
+    <AuthContext.Provider value={{ user, isLoggedIn: !!user, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

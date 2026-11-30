@@ -72,20 +72,6 @@
   width: 100%;
 }
 
-.btn--github {
-  background: #24292f;
-  color: #fff;
-}
-
-.btn--github:hover:not(:disabled) {
-  background: #32383f;
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .login__divider {
   display: flex;
   align-items: center;
@@ -156,12 +142,6 @@
 
 .field input[aria-invalid='true'] {
   border-color: var(--danger);
-}
-
-.field__error {
-  margin-top: 6px;
-  font-size: 0.82rem;
-  color: var(--danger);
 }
 
 .login__alert {

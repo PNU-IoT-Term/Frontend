@@ -1,4 +1,4 @@
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { GitHubIcon } from '../../components/Icons.jsx';
 import RepoCard from './RepoCard.jsx';
 
@@ -35,6 +35,15 @@ export default function WorkspaceHome() {
         <h2 className="ws-h2">내 레포 페이지</h2>
         {loading ? (
           <p className="ws-muted">불러오는 중…</p>
+        ) : !user.github ? (
+          <div className="ws-empty">
+            <GitHubIcon width={28} height={28} />
+            <h3>GitHub 계정을 연동해 주세요</h3>
+            <p>연동한 GitHub 계정에서 참여 중인 레포마다 페이지가 자동으로 만들어져요.</p>
+            <Link to="/mypage/settings" className="btn btn--primary btn--sm">
+              설정에서 연동하기
+            </Link>
+          </div>
         ) : repos.length === 0 ? (
           <div className="ws-empty">
             <GitHubIcon width={28} height={28} />

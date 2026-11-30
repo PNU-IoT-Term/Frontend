@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { UserIcon, HomeIcon, LogoutIcon } from './Icons.jsx';
+import { UserIcon, HomeIcon, LogoutIcon, SettingsIcon } from './Icons.jsx';
 import { SERVICE_NAME } from '../config.js';
 import './Header.css';
 
@@ -91,6 +91,9 @@ function UserMenu({ user, onLogout }) {
           </div>
           <Link to="/mypage" className="user-menu__item" role="menuitem">
             <HomeIcon width={16} height={16} /> 내 워크스페이스
+          </Link>
+          <Link to="/mypage/settings" className="user-menu__item" role="menuitem">
+            <SettingsIcon width={16} height={16} /> 설정
           </Link>
           <button type="button" className="user-menu__item" role="menuitem" onClick={onLogout}>
             <LogoutIcon width={16} height={16} /> 로그아웃

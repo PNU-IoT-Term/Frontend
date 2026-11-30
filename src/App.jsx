@@ -7,6 +7,7 @@ import SignupPage from './pages/SignupPage.jsx';
 import WorkspaceLayout from './pages/workspace/WorkspaceLayout.jsx';
 import WorkspaceHome from './pages/workspace/WorkspaceHome.jsx';
 import RepoPage from './pages/workspace/RepoPage.jsx';
+import SettingsPage from './pages/workspace/SettingsPage.jsx';
 
 export default function App() {
   // 워크스페이스는 앱 화면이라 푸터를 숨김
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="/mypage" element={<WorkspaceLayout />}>
             <Route index element={<WorkspaceHome />} />
             <Route path="repos/:owner/:name" element={<RepoPage />} />
+            <Route path="settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<MainPage />} />
         </Routes>
