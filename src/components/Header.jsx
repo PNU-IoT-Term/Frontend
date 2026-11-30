@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { UserIcon, HomeIcon, LogoutIcon } from './Icons.jsx';
 import { SERVICE_NAME } from '../config.js';
@@ -20,9 +20,11 @@ export default function Header() {
         </Link>
 
         <nav className="header__nav" aria-label="주요 메뉴">
-          <a href="/#problem">문제 정의</a>
-          <a href="/#features">핵심 기능</a>
-          <a href="/#compare">비교</a>
+          <NavLink to="/" end>
+            소개
+          </NavLink>
+          {/* 비로그인 상태면 WorkspaceLayout이 로그인 페이지로 보내고, 로그인 후 워크스페이스로 돌아옴 */}
+          <NavLink to="/mypage">워크스페이스</NavLink>
         </nav>
 
         <div className="header__actions">
