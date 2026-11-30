@@ -9,6 +9,7 @@ import WorkspaceHome from './pages/workspace/WorkspaceHome.jsx';
 import RepoPage from './pages/workspace/RepoPage.jsx';
 import SettingsPage from './pages/workspace/SettingsPage.jsx';
 import DocEditorPage from './pages/workspace/DocEditorPage.jsx';
+import AddRepoPage from './pages/workspace/AddRepoPage.jsx';
 
 export default function App() {
   // 워크스페이스는 앱 화면이라 푸터를 숨김
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="repos/:owner/:name/new" element={<DocEditorPage />} />
             <Route path="repos/:owner/:name/docs/:docId/edit" element={<DocEditorPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="add" element={<AddRepoPage />} />
           </Route>
           <Route path="*" element={<MainPage />} />
         </Routes>

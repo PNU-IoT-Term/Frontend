@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { listMyRepos } from '../../api/repos.js';
@@ -6,8 +6,8 @@ import {
   HomeIcon,
   LogoutIcon,
   UserIcon,
-  GitHubIcon,
   SettingsIcon,
+  PlusIcon,
 } from '../../components/Icons.jsx';
 import './Workspace.css';
 
@@ -29,7 +29,13 @@ export default function WorkspaceLayout() {
 
   const github = user?.github;
 
-  // 레포 목록은 GitHub 연동으로 가져오므로, 연동되지 않았으면 비워 둠
+  // 워크스페이스 레포 목록 다시 불러오기 (레포 추가·제거 후 사이드바 갱신용)
+  const refreshRepos = useCallback(async () => {
+    if (!user?.github) return setRepos([]);
+    setRepos(await listMyRepos(user));
+  }, [user]);
+
+  // 레포는 GitHub 연동 계정 기준이므로, 연동되지 않았으면 비워 둠
   useEffect(() => {
     if (!userKey) return;
     if (!github) {
@@ -39,7 +45,7 @@ export default function WorkspaceLayout() {
     }
     let alive = true;
     setLoading(true);
-    listMyRepos(userKey).then((data) => {
+    listMyRepos(user).then((data) => {
       if (!alive) return;
       setRepos(data);
       setLoading(false);
@@ -47,6 +53,8 @@ export default function WorkspaceLayout() {
     return () => {
       alive = false;
     };
+    // 이름 변경 등으로 user 객체만 바뀔 때는 다시 불러오지 않음
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userKey, github]);
 
   if (!isLoggedIn) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
@@ -75,8 +83,17 @@ export default function WorkspaceLayout() {
 
         <div className="ws__section">
           <div className="ws__section-head">
-            <span>내 GitHub 레포</span>
-            <GitHubIcon width={14} height={14} />
+            <span>내 레포 페이지</span>
+            {github && (
+              <NavLink
+                to="/mypage/add"
+                className="ws__icon-btn"
+                aria-label="레포 추가"
+                title="GitHub 레포 추가"
+              >
+                <PlusIcon width={16} height={16} />
+              </NavLink>
+            )}
           </div>
 
           {loading ? (
@@ -84,7 +101,7 @@ export default function WorkspaceLayout() {
           ) : !github ? (
             <p className="ws__empty">GitHub 연동이 필요해요.</p>
           ) : repos.length === 0 ? (
-            <p className="ws__empty">참여 중인 레포가 없어요.</p>
+            <p className="ws__empty">아직 추가한 레포가 없어요.</p>
           ) : (
             <ul className="ws__pages">
               {repos.map((r) => (
@@ -97,6 +114,11 @@ export default function WorkspaceLayout() {
                 </li>
               ))}
             </ul>
+          )}
+          {!loading && github && (
+            <NavLink to="/mypage/add" className="ws__link ws__add">
+              <PlusIcon width={16} height={16} /> 레포 추가
+            </NavLink>
           )}
         </div>
 
@@ -113,7 +135,7 @@ export default function WorkspaceLayout() {
       </aside>
 
       <div className="ws__main">
-        <Outlet context={{ user, repos, loading }} />
+        <Outlet context={{ user, repos, loading, refreshRepos }} />
       </div>
     </div>
   );

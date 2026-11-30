@@ -275,13 +275,6 @@
   margin-bottom: 0;
 }
 
-.btn--xs {
-  height: 30px;
-  padding: 0 12px;
-  font-size: 0.82rem;
-  border-radius: 7px;
-}
-
 /* ============ Repo card ============ */
 .repo-grid {
   display: grid;
@@ -1205,5 +1198,229 @@
     width: 100%;
     padding-left: 52px;
     justify-content: flex-start;
+  }
+}
+
+/* ============ Add repo ============ */
+.ws__icon-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.ws__icon-btn:hover,
+.ws__icon-btn.active {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+.ws__add {
+  margin-top: 2px;
+  font-size: 0.85rem;
+}
+
+.ws-h2-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ws-h2-row .ws-h2 {
+  margin-bottom: 0;
+}
+
+.add-group {
+  margin-bottom: 40px;
+}
+
+.add-group__count {
+  margin-left: 4px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.gh-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.gh-repo {
+  border-bottom: 1px solid var(--border);
+}
+
+.gh-repo__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 6px;
+}
+
+.gh-repo__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gh-repo__emoji {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 1.2rem;
+}
+
+.gh-repo__text {
+  min-width: 0;
+}
+
+.gh-repo__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.95rem;
+}
+
+.gh-repo__name > span:first-child {
+  color: var(--text-muted);
+}
+
+.gh-repo__private {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.gh-repo__text p {
+  margin-top: 2px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-badge {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.page-badge.is-on {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+
+.gh-repo .btn--xs {
+  flex-shrink: 0;
+}
+
+.gh-repo__remove {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.gh-repo__remove:hover:not(:disabled) {
+  color: var(--danger);
+}
+
+.create-form {
+  margin: 0 6px 16px 54px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+}
+
+.create-form__lead {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.create-form__lead strong {
+  color: var(--text);
+}
+
+.create-form .props {
+  margin-top: 12px;
+}
+
+.create-form__desc {
+  width: 100%;
+}
+
+.emoji-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.emoji-pick__item {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.emoji-pick__item:hover {
+  background: var(--surface);
+}
+
+.emoji-pick__item[aria-checked='true'] {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.create-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .gh-repo__row {
+    flex-wrap: wrap;
+  }
+
+  .gh-repo__info {
+    flex-basis: 100%;
+  }
+
+  .create-form {
+    margin-left: 6px;
   }
 }

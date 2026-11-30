@@ -94,7 +94,11 @@ export async function updateProfile(user, { name }) {
 export async function connectGithub(user) {
   await delay(600);
   // 목업: 실제로는 GitHub OAuth 화면으로 이동했다가 돌아옴
-  const github = `${(user.email ?? 'user').split('@')[0]}-gh`;
+  // 테스트 계정은 원래 연동돼 있던 test-dev로 다시 연결 (예제 레포가 이 계정에 묶여 있음)
+  const github =
+    user.email === TEST_ACCOUNT.email
+      ? TEST_ACCOUNT.github
+      : `${(user.email ?? 'user').split('@')[0]}-gh`;
   saveOverride(accountKey(user), { github });
   return { ...user, github };
 }

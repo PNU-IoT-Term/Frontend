@@ -13,7 +13,7 @@ export default function WorkspaceHome() {
       <header className="ws-page__head">
         <span className="ws-page__emoji">👋</span>
         <h1>{user.name}님의 워크스페이스</h1>
-        <p>GitHub에서 참여 중인 레포마다 PR과 Issue가 정리된 페이지가 만들어져요.</p>
+        <p>GitHub 레포를 골라 추가하면 PR과 Issue가 정리된 레포 페이지를 볼 수 있어요.</p>
       </header>
 
       <div className="ws-stats">
@@ -32,7 +32,14 @@ export default function WorkspaceHome() {
       </div>
 
       <section>
-        <h2 className="ws-h2">내 레포 페이지</h2>
+        <div className="ws-h2-row">
+          <h2 className="ws-h2">내 레포 페이지</h2>
+          {user.github && repos.length > 0 && (
+            <Link to="/mypage/add" className="btn btn--ghost btn--xs">
+              + 레포 추가
+            </Link>
+          )}
+        </div>
         {loading ? (
           <p className="ws-muted">불러오는 중…</p>
         ) : !user.github ? (
@@ -47,8 +54,11 @@ export default function WorkspaceHome() {
         ) : repos.length === 0 ? (
           <div className="ws-empty">
             <GitHubIcon width={28} height={28} />
-            <h3>GitHub에서 참여 중인 레포가 없어요</h3>
-            <p>GitHub 레포에 참여하면 해당 레포의 페이지가 여기에 자동으로 추가돼요.</p>
+            <h3>아직 추가한 레포 페이지가 없어요</h3>
+            <p>GitHub에서 소속된 레포를 골라 워크스페이스에 추가해 보세요.</p>
+            <Link to="/mypage/add" className="btn btn--primary btn--sm">
+              레포 추가
+            </Link>
           </div>
         ) : (
           <div className="repo-grid">
