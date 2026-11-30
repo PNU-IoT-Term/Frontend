@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { UserIcon } from './Icons.jsx';
 import { SERVICE_NAME } from '../config.js';
@@ -6,6 +6,8 @@ import './Header.css';
 
 export default function Header() {
   const { isLoggedIn, user } = useAuth();
+  const { pathname } = useLocation();
+  const onAuthPage = pathname === '/login' || pathname === '/signup';
 
   return (
     <header className="header">
@@ -32,9 +34,11 @@ export default function Header() {
               <UserIcon width={20} height={20} />
             </Link>
           ) : (
-            <Link to="/login" className="btn btn--primary btn--sm">
-              로그인
-            </Link>
+            !onAuthPage && (
+              <Link to="/login" className="btn btn--primary btn--sm">
+                로그인
+              </Link>
+            )
           )}
         </div>
       </div>

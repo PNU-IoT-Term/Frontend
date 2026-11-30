@@ -1,25 +1,165 @@
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { loginWithGithub, loginWithEmail, TEST_ACCOUNT } from '../api/auth.js';
 import { GitHubIcon } from '../components/Icons.jsx';
+import AuthLayout from '../components/AuthLayout.jsx';
+import { EMAIL_RE } from '../utils/validation.js';
 
-// 임시 로그인 페이지: 실제 GitHub OAuth 연동 전까지 버튼 클릭 시 바로 로그인 상태가 됩니다.
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { isLoggedIn, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from ?? '/';
 
-  const handleLogin = () => {
-    login({ name: '테스트 사용자' });
-    navigate('/');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
+  const [pending, setPending] = useState(null); // 'github' | 'email' | null
+
+  if (isLoggedIn) return <Navigate to={redirectTo} replace />;
+
+  const finish = (user) => {
+    login(user);
+    navigate(redirectTo, { replace: true });
   };
 
+  const handleGithub = async () => {
+    setSubmitError('');
+    setPending('github');
+    try {
+      finish(await loginWithGithub());
+    } catch (err) {
+      setSubmitError(err.message || 'GitHub 로그인에 실패했습니다.');
+      setPending(null);
+    }
+  };
+
+  const validate = () => {
+    const next = {};
+    if (!email.trim()) next.email = '이메일을 입력해 주세요.';
+    else if (email.trim() !== TEST_ACCOUNT.email && !EMAIL_RE.test(email.trim()))
+      next.email = '올바른 이메일 형식이 아닙니다.';
+    if (!password) next.password = '비밀번호를 입력해 주세요.';
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitError('');
+    if (!validate()) return;
+    setPending('email');
+    try {
+      finish(await loginWithEmail({ email: email.trim(), password }));
+    } catch (err) {
+      setSubmitError(err.message || '로그인에 실패했습니다.');
+      setPending(null);
+    }
+  };
+
+  const busy = pending !== null;
+
   return (
-    <section className="section">
-      <div className="container" style={{ maxWidth: 420, textAlign: 'center' }}>
-        <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: 24 }}>로그인</h2>
-        <button type="button" className="btn btn--primary" style={{ width: '100%' }} onClick={handleLogin}>
-          <GitHubIcon width={18} height={18} /> GitHub로 로그인
-        </button>
-      </div>
-    </section>
+    <AuthLayout>
+          <h2>로그인</h2>
+          <p className="login__sub">GitHub 계정으로 시작하면 Issue와 PR을 바로 연결할 수 있어요.</p>
+
+          <button
+            type="button"
+            className="btn btn--github login__full"
+            onClick={handleGithub}
+            disabled={busy}
+          >
+            <GitHubIcon width={20} height={20} />
+            {pending === 'github' ? 'GitHub로 이동 중…' : 'GitHub로 계속하기'}
+          </button>
+
+          <div className="login__divider">
+            <span>또는 이메일로 로그인</span>
+          </div>
+
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="field">
+              <label htmlFor="email">이메일</label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? 'email-error' : undefined}
+                disabled={busy}
+              />
+              {errors.email && (
+                <p id="email-error" className="field__error">
+                  {errors.email}
+                </p>
+              )}
+            </div>
+
+            <div className="field">
+              <div className="field__row">
+                <label htmlFor="password">비밀번호</label>
+                <a href="#" className="field__link" onClick={(e) => e.preventDefault()}>
+                  비밀번호 찾기
+                </a>
+              </div>
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                placeholder="비밀번호"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? 'password-error' : undefined}
+                disabled={busy}
+              />
+              {errors.password && (
+                <p id="password-error" className="field__error">
+                  {errors.password}
+                </p>
+              )}
+            </div>
+
+            {submitError && (
+              <p className="login__alert" role="alert">
+                {submitError}
+              </p>
+            )}
+
+            <button type="submit" className="btn btn--primary login__full" disabled={busy}>
+              {pending === 'email' ? '로그인 중…' : '로그인'}
+            </button>
+          </form>
+
+          <p className="login__signup">
+            아직 계정이 없나요? <Link to="/signup">회원가입</Link>
+          </p>
+
+          {import.meta.env.DEV && (
+            <div className="login__test">
+              <span>
+                테스트 계정 · <code>{TEST_ACCOUNT.email}</code> / <code>{TEST_ACCOUNT.password}</code>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail(TEST_ACCOUNT.email);
+                  setPassword(TEST_ACCOUNT.password);
+                  setErrors({});
+                  setSubmitError('');
+                }}
+                disabled={busy}
+              >
+                자동 입력
+              </button>
+            </div>
+          )}
+    </AuthLayout>
   );
 }

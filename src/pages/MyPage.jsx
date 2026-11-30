@@ -1,12 +1,13 @@
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 // 임시 사용자 페이지: 추후 내 문서, 소속 팀, GitHub 연동 정보 등으로 채울 예정
 export default function MyPage() {
   const { user, isLoggedIn, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  if (!isLoggedIn) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
   return (
     <section className="section">
