@@ -70,6 +70,7 @@ export async function createDoc(repoId, user, fields) {
     ...pickFields(fields),
     author: user.name,
     authorKey: accountKey(user),
+    authorGithub: user.github ?? null,
     createdAt: today(),
     updatedAt: today(),
   };

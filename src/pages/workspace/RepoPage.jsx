@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom';
-import { getRepoItems } from '../../api/repos.js';
+import { getRepoItems, getRepoMembers } from '../../api/repos.js';
 import { listDocs, deleteDoc } from '../../api/docs.js';
 import { accountKey } from '../../api/auth.js';
 import {
@@ -15,13 +15,16 @@ import {
   ShieldIcon,
   PlusIcon,
 } from '../../components/Icons.jsx';
+import Avatar from '../../components/Avatar.jsx';
 import { repoPath } from './WorkspaceLayout.jsx';
+import RepoMembers from './RepoMembers.jsx';
 
 const TABS = [
   { id: 'all', label: '전체' },
   { id: 'doc', label: '작성한 글' },
   { id: 'pr', label: 'Pull Requests' },
   { id: 'issue', label: 'Issues' },
+  { id: 'members', label: '멤버' },
 ];
 
 const STATE_LABEL = { open: '진행 중', merged: '머지됨', closed: '닫힘', resolved: '해결됨' };
@@ -45,36 +48,6 @@ export default function RepoPage() {
   // GitHub에서 참여 중인 레포만 접근 가능
   const repo = repos.find((r) => r.id === id);
 
-  const [items, setItems] = useState(null);
-
-  const load = useCallback(async () => {
-    const [gh, docs] = await Promise.all([getRepoItems(id), listDocs(id)]);
-    return [
-      ...docs.map(docToItem),
-      ...gh.map((i) => ({ ...i, key: `${i.type}-${i.number}` })),
-    ];
-  }, [id]);
-
-  useEffect(() => {
-    if (!repo) return;
-    let alive = true;
-    setItems(null);
-    load().then((data) => alive && setItems(data));
-    return () => {
-      alive = false;
-    };
-  }, [repo, load]);
-
-  const handleDelete = async (item) => {
-    if (!window.confirm(`'${item.title}' 글을 삭제할까요?`)) return;
-    try {
-      await deleteDoc(id, user, item.id);
-      setItems(await load());
-    } catch (err) {
-      window.alert(err.message || '삭제하지 못했어요.');
-    }
-  };
-
   if (loading) return <div className="ws-page ws-muted">불러오는 중…</div>;
 
   if (!repo) {
@@ -92,6 +65,45 @@ export default function RepoPage() {
       </div>
     );
   }
+
+  // 레포가 바뀌면 탭·필터 상태를 초기화하도록 key로 새로 마운트
+  return <RepoView key={id} repo={repo} user={user} initialTab={location.state?.tab ?? 'all'} />;
+}
+
+function RepoView({ repo, user, initialTab }) {
+  const id = repo.id;
+  const [items, setItems] = useState(null);
+  const [members, setMembers] = useState(null);
+  const [tab, setTab] = useState(initialTab);
+
+  const me = useMemo(() => ({ key: accountKey(user), github: user.github }), [user]);
+
+  const load = useCallback(async () => {
+    const [gh, docs] = await Promise.all([getRepoItems(id), listDocs(id)]);
+    return [
+      ...docs.map(docToItem),
+      ...gh.map((i) => ({ ...i, key: `${i.type}-${i.number}` })),
+    ];
+  }, [id]);
+
+  useEffect(() => {
+    let alive = true;
+    load().then((data) => alive && setItems(data));
+    getRepoMembers(id).then((data) => alive && setMembers(data));
+    return () => {
+      alive = false;
+    };
+  }, [id, load]);
+
+  const handleDelete = async (item) => {
+    if (!window.confirm(`'${item.title}' 글을 삭제할까요?`)) return;
+    try {
+      await deleteDoc(id, user, item.id);
+      setItems(await load());
+    } catch (err) {
+      window.alert(err.message || '삭제하지 못했어요.');
+    }
+  };
 
   return (
     <div className="ws-page">
@@ -128,26 +140,45 @@ export default function RepoPage() {
           <div>
             <dt>참여자</dt>
             <dd>
-              <TeamIcon width={15} height={15} /> {repo.members}명
+              <button
+                type="button"
+                className="member-stack"
+                onClick={() => {
+                  setTab('members');
+                  document.getElementById('repo-tabs')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                title="멤버 보기"
+              >
+                {members ? (
+                  <span className="member-stack__avatars">
+                    {members.slice(0, 5).map((m) => (
+                      <Avatar key={m.login} name={m.name} seed={m.login} size={24} ring />
+                    ))}
+                  </span>
+                ) : (
+                  <TeamIcon width={15} height={15} />
+                )}
+                <span>{repo.members}명</span>
+              </button>
             </dd>
           </div>
         </dl>
       </header>
 
       <RepoItems
-        key={id}
         items={items}
-        initialTab={location.state?.tab ?? 'all'}
+        members={members}
+        me={me}
+        tab={tab}
+        setTab={setTab}
         repoId={id}
-        myKey={accountKey(user)}
         onDelete={handleDelete}
       />
     </div>
   );
 }
 
-function RepoItems({ items, initialTab, repoId, myKey, onDelete }) {
-  const [tab, setTab] = useState(initialTab);
+function RepoItems({ items, members, me, tab, setTab, repoId, onDelete }) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState('all');
   const [env, setEnv] = useState(null);
@@ -184,11 +215,16 @@ function RepoItems({ items, initialTab, repoId, myKey, onDelete }) {
 
   if (!items) return <p className="ws-muted">정리된 내용을 불러오는 중…</p>;
 
-  const count = (t) => (t === 'all' ? items.length : items.filter((i) => i.type === t).length);
+  const count = (t) =>
+    t === 'members'
+      ? (members?.length ?? 0)
+      : t === 'all'
+        ? items.length
+        : items.filter((i) => i.type === t).length;
 
   return (
     <section className="items">
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="tablist" id="repo-tabs">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -204,70 +240,76 @@ function RepoItems({ items, initialTab, repoId, myKey, onDelete }) {
         ))}
       </div>
 
-      <div className="items__filters">
-        <label className="ws-search ws-search--sm">
-          <SearchIcon width={16} height={16} />
-          <input
-            type="search"
-            placeholder="제목, 번호, 문제·원인·해결 내용 검색"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <select value={state} onChange={(e) => setState(e.target.value)} aria-label="상태 필터">
-          <option value="all">모든 상태</option>
-          <option value="open">진행 중</option>
-          <option value="done">해결됨</option>
-        </select>
-      </div>
-
-      {envOptions.length > 0 && (
-        <div className="env-filter" aria-label="개발 환경 필터">
-          <button
-            type="button"
-            className={`env-filter__chip${env === null ? ' is-active' : ''}`}
-            onClick={() => setEnv(null)}
-          >
-            모든 환경
-          </button>
-          {envOptions.map((e) => (
-            <button
-              key={e}
-              type="button"
-              className={`env-filter__chip${env === e ? ' is-active' : ''}`}
-              onClick={() => setEnv(env === e ? null : e)}
-            >
-              {e}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {filtered.length === 0 ? (
-        tab === 'doc' && count('doc') === 0 ? (
-          <div className="ws-empty">
-            <NoteIcon width={28} height={28} />
-            <h3>아직 작성한 글이 없어요</h3>
-            <p>이 레포에서 겪은 문제와 해결 과정을 직접 기록해 보세요.</p>
-            <Link to={`${repoPath(repoId)}/new`} className="btn btn--primary btn--sm">
-              새 글 쓰기
-            </Link>
-          </div>
-        ) : (
-          <p className="ws-muted">조건에 맞는 항목이 없어요.</p>
-        )
+      {tab === 'members' ? (
+        <RepoMembers members={members} items={items} me={me} />
       ) : (
-        <ul className="item-list">
-          {filtered.map((item) => (
-            <ItemRow
-              key={item.key}
-              item={item}
-              repoId={repoId}
-              mine={item.type === 'doc' && item.authorKey === myKey}
-              onDelete={onDelete}
-            />
-          ))}
-        </ul>
+        <>
+          <div className="items__filters">
+            <label className="ws-search ws-search--sm">
+              <SearchIcon width={16} height={16} />
+              <input
+                type="search"
+                placeholder="제목, 번호, 문제·원인·해결 내용 검색"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <select value={state} onChange={(e) => setState(e.target.value)} aria-label="상태 필터">
+              <option value="all">모든 상태</option>
+              <option value="open">진행 중</option>
+              <option value="done">해결됨</option>
+            </select>
+          </div>
+
+          {envOptions.length > 0 && (
+            <div className="env-filter" aria-label="개발 환경 필터">
+              <button
+                type="button"
+                className={`env-filter__chip${env === null ? ' is-active' : ''}`}
+                onClick={() => setEnv(null)}
+              >
+                모든 환경
+              </button>
+              {envOptions.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  className={`env-filter__chip${env === e ? ' is-active' : ''}`}
+                  onClick={() => setEnv(env === e ? null : e)}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {filtered.length === 0 ? (
+            tab === 'doc' && count('doc') === 0 ? (
+              <div className="ws-empty">
+                <NoteIcon width={28} height={28} />
+                <h3>아직 작성한 글이 없어요</h3>
+                <p>이 레포에서 겪은 문제와 해결 과정을 직접 기록해 보세요.</p>
+                <Link to={`${repoPath(repoId)}/new`} className="btn btn--primary btn--sm">
+                  새 글 쓰기
+                </Link>
+              </div>
+            ) : (
+              <p className="ws-muted">조건에 맞는 항목이 없어요.</p>
+            )
+          ) : (
+            <ul className="item-list">
+              {filtered.map((item) => (
+                <ItemRow
+                  key={item.key}
+                  item={item}
+                  repoId={repoId}
+                  mine={item.type === 'doc' && item.authorKey === me.key}
+                  onDelete={onDelete}
+                />
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );
