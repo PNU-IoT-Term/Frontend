@@ -10,7 +10,8 @@ export default function LoginPage() {
   const { isLoggedIn, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from ?? '/';
+  // 로그인 후 기본 이동 위치는 워크스페이스. 보호된 페이지에서 왔다면 그 페이지로 복귀
+  const redirectTo = location.state?.from ?? '/mypage';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
