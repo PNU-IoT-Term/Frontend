@@ -17,7 +17,7 @@ export default function SignupPage() {
   const [submitError, setSubmitError] = useState('');
   const [pending, setPending] = useState(null); // 'github' | 'email' | null
 
-  if (isLoggedIn) return <Navigate to="/" replace />;
+  if (isLoggedIn) return <Navigate to="/mypage" replace />;
 
   const busy = pending !== null;
 
@@ -29,7 +29,7 @@ export default function SignupPage() {
 
   const finish = (user) => {
     login(user);
-    navigate('/', { replace: true });
+    navigate('/mypage', { replace: true });
   };
 
   const handleGithub = async () => {

@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { listMyRepos } from '../../api/repos.js';
+import { HomeIcon, LogoutIcon, UserIcon, GitHubIcon } from '../../components/Icons.jsx';
+import './Workspace.css';
+
+export const repoPath = (id) => `/mypage/repos/${id}`;
+
+/**
+ * 사용자 페이지(워크스페이스) 공통 레이아웃.
+ * 노션처럼 왼쪽 사이드바에 GitHub에서 참여 중인 레포 페이지 목록, 오른쪽에 선택한 페이지 내용을 보여준다.
+ * 하위 페이지는 useOutletContext()로 { user, repos, loading }을 받는다.
+ */
+export default function WorkspaceLayout() {
+  const { user, isLoggedIn, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const userKey = user?.email ?? user?.name;
+
+  const [repos, setRepos] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!userKey) return;
+    let alive = true;
+    setLoading(true);
+    listMyRepos(userKey).then((data) => {
+      if (!alive) return;
+      setRepos(data);
+      setLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userKey]);
+
+  if (!isLoggedIn) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+
+  return (
+    <div className="ws">
+      <aside className="ws__side">
+        <div className="ws__profile">
+          <span className="ws__avatar">
+            <UserIcon width={18} height={18} />
+          </span>
+          <div className="ws__who">
+            <strong>{user.name}</strong>
+            {user.email && <span>{user.email}</span>}
+          </div>
+        </div>
+
+        <nav className="ws__nav">
+          <NavLink to="/mypage" end className="ws__link">
+            <HomeIcon width={18} height={18} /> 홈
+          </NavLink>
+        </nav>
+
+        <div className="ws__section">
+          <div className="ws__section-head">
+            <span>내 GitHub 레포</span>
+            <GitHubIcon width={14} height={14} />
+          </div>
+
+          {loading ? (
+            <p className="ws__empty">불러오는 중…</p>
+          ) : repos.length === 0 ? (
+            <p className="ws__empty">참여 중인 레포가 없어요.</p>
+          ) : (
+            <ul className="ws__pages">
+              {repos.map((r) => (
+                <li key={r.id}>
+                  <NavLink to={repoPath(r.id)} className="ws__link ws__page" title={r.id}>
+                    <span className="ws__emoji">{r.emoji}</span>
+                    <span className="ws__page-name">{r.name}</span>
+                    <span className="ws__page-owner">{r.owner}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="ws__link ws__logout"
+          onClick={() => {
+            logout();
+            navigate('/');
+          }}
+        >
+          <LogoutIcon width={18} height={18} /> 로그아웃
+        </button>
+      </aside>
+
+      <div className="ws__main">
+        <Outlet context={{ user, repos, loading }} />
+      </div>
+    </div>
+  );
+}

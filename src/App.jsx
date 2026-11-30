@@ -1,12 +1,17 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import MainPage from './pages/MainPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
-import MyPage from './pages/MyPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
+import WorkspaceLayout from './pages/workspace/WorkspaceLayout.jsx';
+import WorkspaceHome from './pages/workspace/WorkspaceHome.jsx';
+import RepoPage from './pages/workspace/RepoPage.jsx';
 
 export default function App() {
+  // 워크스페이스는 앱 화면이라 푸터를 숨김
+  const inWorkspace = useLocation().pathname.startsWith('/mypage');
+
   return (
     <>
       <Header />
@@ -15,11 +20,14 @@ export default function App() {
           <Route path="/" element={<MainPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
-          <Route path="/mypage" element={<MyPage />} />
+          <Route path="/mypage" element={<WorkspaceLayout />}>
+            <Route index element={<WorkspaceHome />} />
+            <Route path="repos/:owner/:name" element={<RepoPage />} />
+          </Route>
           <Route path="*" element={<MainPage />} />
         </Routes>
       </main>
-      <Footer />
+      {!inWorkspace && <Footer />}
     </>
   );
 }
