@@ -4,8 +4,9 @@
  * 실제 연동 시 각 함수 내부를 백엔드 호출로 교체:
  *   GET /me/repos                  → listMyRepos   (GitHub 연동으로 가져온 내 레포)
  *   GET /repos/:owner/:name/items  → getRepoItems  (PR/Issue 정리 내용)
+ *   GET /repos/:owner/:name/members → getRepoMembers (GitHub 레포 참여자)
  */
-import { REPO_PAGES, REPO_ITEMS, USER_REPOS } from '../data/mockRepos.js';
+import { REPO_PAGES, REPO_ITEMS, USER_REPOS, REPO_MEMBERS } from '../data/mockRepos.js';
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
@@ -15,6 +16,7 @@ const withCounts = (repo) => {
     ...repo,
     prCount: items.filter((i) => i.type === 'pr').length,
     issueCount: items.filter((i) => i.type === 'issue').length,
+    members: (REPO_MEMBERS[repo.id] ?? []).length,
     url: `https://github.com/${repo.id}`,
   };
 };
@@ -35,4 +37,9 @@ export async function getRepoItems(id) {
     ...item,
     url: `${repoUrl}/${item.type === 'pr' ? 'pull' : 'issues'}/${item.number}`,
   }));
+}
+
+export async function getRepoMembers(id) {
+  await delay();
+  return REPO_MEMBERS[id] ?? [];
 }

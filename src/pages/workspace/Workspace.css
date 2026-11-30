@@ -1063,3 +1063,147 @@
     gap: 4px;
   }
 }
+
+/* ============ Members ============ */
+.member-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 2px 4px;
+  margin-left: -4px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.member-stack:hover {
+  background: var(--bg-subtle);
+}
+
+.member-stack__avatars {
+  display: inline-flex;
+}
+
+.member-stack__avatars .avatar + .avatar {
+  margin-left: -3px;
+}
+
+.members__summary {
+  margin-bottom: 12px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.members__summary strong {
+  color: var(--text);
+}
+
+.members__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.member__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.member__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.member__name strong {
+  font-size: 0.95rem;
+}
+
+.member__me {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.member__login {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.role {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.role--admin {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.role--maintain {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--merged) 14%, transparent);
+  color: var(--merged);
+}
+
+.member__stats {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.member__stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 34px;
+  line-height: 1.3;
+}
+
+.member__stats dt {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.member__stats dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 560px) {
+  .member {
+    flex-wrap: wrap;
+  }
+
+  .member__stats {
+    width: 100%;
+    padding-left: 52px;
+    justify-content: flex-start;
+  }
+}

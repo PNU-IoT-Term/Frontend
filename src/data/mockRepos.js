@@ -10,7 +10,6 @@ export const REPO_PAGES = [
     description: '쇼핑몰 주문·결제 백엔드 API 서버',
     language: 'Java',
     env: ['Java 17', 'Spring Boot 3.2', 'MySQL 8.0', 'OpenShift 4.14'],
-    members: 6,
   },
   {
     id: 'team-alpha/shop-web',
@@ -20,7 +19,6 @@ export const REPO_PAGES = [
     description: '쇼핑몰 사용자 웹 프론트엔드',
     language: 'TypeScript',
     env: ['React 18', 'Vite 5', 'Node 20', 'TanStack Query 5'],
-    members: 4,
   },
   {
     id: 'team-beta/infra',
@@ -30,7 +28,6 @@ export const REPO_PAGES = [
     description: 'OpenShift 배포 매니페스트와 CI/CD 파이프라인',
     language: 'YAML',
     env: ['OpenShift 4.14', 'Helm 3', 'Tekton', 'GitHub Actions'],
-    members: 5,
   },
 ];
 
@@ -202,4 +199,30 @@ export const REPO_ITEMS = {
 // 실제 연동 시 GitHub API(GET /user/repos 등)로 받아온 목록 중 플랫폼에 등록된 레포로 대체
 export const USER_REPOS = {
   test: ['team-alpha/shop-api', 'team-alpha/shop-web', 'team-beta/infra'],
+};
+
+// GitHub 레포 참여자 (실제 연동 시 GitHub API의 collaborators로 대체)
+// role: 'admin' | 'maintain' | 'write'
+export const REPO_MEMBERS = {
+  'team-alpha/shop-api': [
+    { login: 'kim-dev', name: '김민준', role: 'admin' },
+    { login: 'park-be', name: '박서연', role: 'maintain' },
+    { login: 'lee-front', name: '이도윤', role: 'write' },
+    { login: 'choi-qa', name: '최하은', role: 'write' },
+    { login: 'jung-ui', name: '정지호', role: 'write' },
+    { login: 'test-dev', name: '테스트 사용자', role: 'write' },
+  ],
+  'team-alpha/shop-web': [
+    { login: 'lee-front', name: '이도윤', role: 'admin' },
+    { login: 'jung-ui', name: '정지호', role: 'maintain' },
+    { login: 'choi-qa', name: '최하은', role: 'write' },
+    { login: 'test-dev', name: '테스트 사용자', role: 'write' },
+  ],
+  'team-beta/infra': [
+    { login: 'yoon-ops', name: '윤수아', role: 'admin' },
+    { login: 'seo-devops', name: '서예준', role: 'maintain' },
+    { login: 'kim-dev', name: '김민준', role: 'write' },
+    { login: 'han-iot', name: '한유진', role: 'write' },
+    { login: 'test-dev', name: '테스트 사용자', role: 'maintain' },
+  ],
 };
