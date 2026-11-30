@@ -144,15 +144,6 @@
   border-color: var(--danger);
 }
 
-.login__alert {
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--danger) 10%, transparent);
-  color: var(--danger);
-  font-size: 0.88rem;
-}
-
 .login__signup {
   margin-top: 24px;
   text-align: center;
