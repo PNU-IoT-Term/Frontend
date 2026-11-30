@@ -195,13 +195,36 @@ export const REPO_ITEMS = {
   ],
 };
 
-// GitHub 연동 결과: 사용자별로 GitHub에서 참여 중인 레포 (키: 사용자 이메일/아이디)
-// 실제 연동 시 GitHub API(GET /user/repos 등)로 받아온 목록 중 플랫폼에 등록된 레포로 대체
-export const USER_REPOS = {
-  test: ['team-alpha/shop-api', 'team-alpha/shop-web', 'team-beta/infra'],
+// ── 목업 GitHub API ─────────────────────────────────────────────
+// GitHub 로그인별로 소속된 레포 (실제 연동 시 GET /user/repos 로 대체)
+// 플랫폼에 페이지가 있는 레포와 아직 없는 레포가 섞여 있음
+export const GITHUB_USER_REPOS = {
+  'test-dev': [
+    'team-alpha/shop-api',
+    'team-alpha/shop-web',
+    'team-beta/infra',
+    'team-alpha/shop-admin',
+    'test-dev/algorithm-study',
+  ],
+};
+
+// GitHub 레포 기본 정보 (실제 연동 시 GitHub API 응답)
+export const GITHUB_REPOS = {
+  'team-alpha/shop-api': { description: '쇼핑몰 주문·결제 백엔드 API 서버', language: 'Java', private: true },
+  'team-alpha/shop-web': { description: '쇼핑몰 사용자 웹 프론트엔드', language: 'TypeScript', private: true },
+  'team-beta/infra': { description: 'OpenShift 배포 매니페스트와 CI/CD 파이프라인', language: 'YAML', private: true },
+  'team-alpha/shop-admin': { description: '쇼핑몰 관리자 대시보드', language: 'TypeScript', private: true },
+  'test-dev/algorithm-study': { description: '알고리즘 스터디 풀이 모음', language: 'Python', private: false },
+};
+
+// 처음 로그인했을 때 워크스페이스에 들어 있는 레포 (키: 계정 아이디)
+// 테스트 계정은 infra 페이지가 이미 있지만 워크스페이스에는 아직 추가하지 않은 상태로 시작
+export const WORKSPACE_SEED = {
+  test: ['team-alpha/shop-api', 'team-alpha/shop-web'],
 };
 
 // GitHub 레포 참여자 (실제 연동 시 GitHub API의 collaborators로 대체)
+// 페이지가 아직 없는 레포의 참여자도 포함 (페이지를 만들면 그대로 멤버가 됨)
 // role: 'admin' | 'maintain' | 'write'
 export const REPO_MEMBERS = {
   'team-alpha/shop-api': [
@@ -225,4 +248,10 @@ export const REPO_MEMBERS = {
     { login: 'han-iot', name: '한유진', role: 'write' },
     { login: 'test-dev', name: '테스트 사용자', role: 'maintain' },
   ],
+  'team-alpha/shop-admin': [
+    { login: 'jung-ui', name: '정지호', role: 'admin' },
+    { login: 'lee-front', name: '이도윤', role: 'write' },
+    { login: 'test-dev', name: '테스트 사용자', role: 'write' },
+  ],
+  'test-dev/algorithm-study': [{ login: 'test-dev', name: '테스트 사용자', role: 'admin' }],
 };
