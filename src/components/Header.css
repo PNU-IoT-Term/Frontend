@@ -39,6 +39,11 @@
   color: var(--text);
 }
 
+.header__nav a.active {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .header__actions {
   margin-left: auto;
   display: flex;
@@ -62,9 +67,17 @@
   color: var(--primary);
 }
 
-@media (max-width: 720px) {
-  .header__nav {
+@media (max-width: 520px) {
+  .header__inner {
+    gap: 16px;
+  }
+
+  .header__logo span {
     display: none;
+  }
+
+  .header__nav {
+    gap: 16px;
   }
 }
 
