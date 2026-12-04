@@ -8,23 +8,17 @@ const ROLE = {
 };
 
 /**
- * 레포 멤버 목록. 멤버별로 PR / Issue / 직접 작성한 글 수를 함께 보여준다.
- * - PR·Issue: GitHub 작성자 아이디(item.author)로 집계
- * - 작성한 글: 글에 저장된 GitHub 아이디(authorGithub)로 집계
+ * 레포 멤버 목록. 멤버별로 PR / Issue 수를 함께 보여준다.
+ * - GitHub 작성자 아이디(item.author)로 집계
  */
 export default function RepoMembers({ members, items, me }) {
   const rows = useMemo(() => {
     if (!members || !items) return null;
     const stat = (login) => {
-      const mine = (i) =>
-        i.type === 'doc'
-          ? (i.authorGithub ?? (i.authorKey === me.key ? me.github : null)) === login
-          : i.author === login;
-      const own = items.filter(mine);
+      const own = items.filter((i) => i.author === login);
       return {
         pr: own.filter((i) => i.type === 'pr').length,
         issue: own.filter((i) => i.type === 'issue').length,
-        doc: own.filter((i) => i.type === 'doc').length,
       };
     };
     return members
@@ -32,7 +26,7 @@ export default function RepoMembers({ members, items, me }) {
       .sort(
         (a, b) =>
           ROLE[a.role].order - ROLE[b.role].order ||
-          b.pr + b.issue + b.doc - (a.pr + a.issue + a.doc) ||
+          b.pr + b.issue - (a.pr + a.issue) ||
           a.name.localeCompare(b.name),
       );
   }, [members, items, me]);
@@ -64,10 +58,6 @@ export default function RepoMembers({ members, items, me }) {
               <div>
                 <dt>Issue</dt>
                 <dd>{m.issue}</dd>
-              </div>
-              <div>
-                <dt>글</dt>
-                <dd>{m.doc}</dd>
               </div>
             </dl>
           </li>

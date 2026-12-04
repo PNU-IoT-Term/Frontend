@@ -1,0 +1,127 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
+import { listDocs, listTags, deleteDoc } from '../../api/docs.js';
+import { accountKey } from '../../api/auth.js';
+import { NoteIcon, PlusIcon } from '../../components/Icons.jsx';
+import { ItemRow } from './RepoPage.jsx';
+
+// 해결 기록을 PR/Issue와 같은 목록 형태로 맞춤 (ItemRow 재사용)
+const docToItem = (doc) => ({
+  ...doc,
+  key: `doc-${doc.id}`,
+  type: 'doc',
+  env: doc.tags ?? [],
+  labels: [],
+  verified: 0,
+});
+
+/**
+ * 해결 기록 목록. 기록은 레포에 속하지 않고 단체 전체가 함께 본다.
+ * 태그 체크박스로 같은 환경의 기록만 조회 (선택한 태그를 모두 가진 글, AND).
+ * 선택 상태는 URL ?tags=a,b 에 두어 링크로 공유할 수 있음.
+ */
+export default function DocsPage() {
+  const { user } = useOutletContext();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tagsParam = searchParams.get('tags') ?? '';
+  const selected = useMemo(() => tagsParam.split(',').filter(Boolean), [tagsParam]);
+  const [docs, setDocs] = useState(null);
+  const [allTags, setAllTags] = useState([]);
+
+  // 선택이 빠르게 바뀌어도 마지막 선택의 결과만 반영
+  useEffect(() => {
+    let alive = true;
+    listDocs(selected).then((data) => alive && setDocs(data));
+    return () => {
+      alive = false;
+    };
+  }, [selected]);
+
+  useEffect(() => {
+    let alive = true;
+    listTags().then((data) => alive && setAllTags(data));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // 선택된 태그는 어떤 글에도 없더라도(링크로 들어온 경우 등) 체크를 풀 수 있게 함께 표시
+  const options = useMemo(() => [...new Set([...allTags, ...selected])].sort(), [allTags, selected]);
+
+  const setSelected = (tags) =>
+    setSearchParams(tags.length ? { tags: tags.join(',') } : {}, { replace: true });
+  const toggle = (tag) =>
+    setSelected(selected.includes(tag) ? selected.filter((t) => t !== tag) : [...selected, tag].sort());
+
+  const handleDelete = async (item) => {
+    if (!window.confirm(`'${item.title}' 글을 삭제할까요?`)) return;
+    try {
+      await deleteDoc(user, item.id);
+      const [nextDocs, nextTags] = await Promise.all([listDocs(selected), listTags()]);
+      setDocs(nextDocs);
+      setAllTags(nextTags);
+    } catch (err) {
+      window.alert(err.message || '삭제하지 못했어요.');
+    }
+  };
+
+  return (
+    <div className="ws-page">
+      <header className="ws-page__head">
+        <div className="repo-head__title">
+          <h1>해결 기록</h1>
+          <Link to="/mypage/docs/new" className="btn btn--primary btn--sm">
+            <PlusIcon width={16} height={16} /> 새 글 쓰기
+          </Link>
+        </div>
+        <p>여러 프로젝트에서 겪은 오류와 해결 과정을 한곳에 모아 봐요.</p>
+      </header>
+
+      {options.length > 0 && (
+        <div className="tag-filter" role="group" aria-label="개발 환경 태그 (선택한 태그를 모두 가진 기록)">
+          <span className="tag-filter__label">개발 환경</span>
+          {options.map((t) => (
+            <label key={t} className="tag-filter__opt">
+              <input type="checkbox" checked={selected.includes(t)} onChange={() => toggle(t)} />
+              {t}
+            </label>
+          ))}
+          {selected.length > 0 && (
+            <button type="button" className="tag-filter__clear" onClick={() => setSelected([])}>
+              선택 해제
+            </button>
+          )}
+        </div>
+      )}
+
+      {!docs ? (
+        <p className="ws-muted">불러오는 중…</p>
+      ) : docs.length === 0 && selected.length > 0 ? (
+        <p className="ws-muted">선택한 환경을 모두 가진 기록이 없어요.</p>
+      ) : docs.length === 0 ? (
+        <div className="ws-empty">
+          <NoteIcon width={28} height={28} />
+          <h3>아직 작성한 글이 없어요</h3>
+          <p>겪은 문제와 해결 과정을 기록해 두면 같은 환경의 팀원이 찾아볼 수 있어요.</p>
+          <Link to="/mypage/docs/new" className="btn btn--primary btn--sm">
+            새 글 쓰기
+          </Link>
+        </div>
+      ) : (
+        <ul className="item-list">
+          {docs
+            .map(docToItem)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+            .map((item) => (
+              <ItemRow
+                key={item.key}
+                item={item}
+                mine={item.authorKey === accountKey(user)}
+                onDelete={handleDelete}
+              />
+            ))}
+        </ul>
+      )}
+    </div>
+  );
+}

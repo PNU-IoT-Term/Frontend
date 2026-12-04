@@ -3,7 +3,9 @@ import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom
 import { getDoc, createDoc, updateDoc } from '../../api/docs.js';
 import { accountKey } from '../../api/auth.js';
 import TagInput from '../../components/TagInput.jsx';
-import { repoPath } from './WorkspaceLayout.jsx';
+import { toTag } from '../../utils/validation.js';
+
+const DOCS_PATH = '/mypage/docs';
 
 // 새 글의 마크다운 기본 틀
 const TEMPLATE = '## 문제\n\n\n## 원인\n\n\n## 해결\n\n';
@@ -11,7 +13,7 @@ const TEMPLATE = '## 문제\n\n\n## 원인\n\n\n## 해결\n\n';
 const EMPTY = {
   title: '',
   state: 'open',
-  env: [],
+  tags: [],
   related: [],
   content: TEMPLATE,
 };
@@ -21,6 +23,8 @@ const parseIssueNumber = (text) => {
   const m = text.replace(/^#/, '').trim();
   return /^[1-9]\d{0,6}$/.test(m) ? Number(m) : { error: 'PR · Issue 번호를 숫자로 입력해 주세요. (예: #128)' };
 };
+
+const parseTag = (text) => toTag(text) ?? { error: '영문, 숫자, 하이픈(-), 점(.)만 쓸 수 있어요. (예: Spring Boot 3.2)' };
 
 // 입력 내용에 맞춰 높이가 늘어나는 textarea
 function AutoTextarea(props) {
@@ -32,13 +36,11 @@ function AutoTextarea(props) {
   return <textarea rows={2} {...props} ref={resize} onInput={(e) => resize(e.currentTarget)} />;
 }
 
-/** 레포 페이지에 직접 글 작성 / 수정 (docId가 있으면 수정) */
+/** 해결 기록 작성 / 수정 (docId가 있으면 수정) */
 export default function DocEditorPage() {
-  const { owner, name, docId } = useParams();
-  const repoId = `${owner}/${name}`;
+  const { docId } = useParams();
   const navigate = useNavigate();
-  const { user, repos, loading } = useOutletContext();
-  const repo = repos.find((r) => r.id === repoId);
+  const { user } = useOutletContext();
   const isEdit = !!docId;
 
   const [form, setForm] = useState(EMPTY);
@@ -51,9 +53,9 @@ export default function DocEditorPage() {
 
   // 수정 시 기존 글 불러오기
   useEffect(() => {
-    if (!repo || !isEdit) return;
+    if (!isEdit) return;
     let alive = true;
-    getDoc(repoId, docId).then((doc) => {
+    getDoc(docId).then((doc) => {
       if (!alive) return;
       if (!doc) setLoadError('글을 찾을 수 없어요.');
       else if (doc.authorKey !== accountKey(user)) setLoadError('작성자만 수정할 수 있어요.');
@@ -61,7 +63,7 @@ export default function DocEditorPage() {
         const loaded = {
           title: doc.title,
           state: doc.state,
-          env: doc.env,
+          tags: doc.tags ?? [],
           related: doc.related,
           content: doc.content ?? '',
         };
@@ -73,7 +75,7 @@ export default function DocEditorPage() {
     return () => {
       alive = false;
     };
-  }, [repo, repoId, docId, isEdit, user]);
+  }, [docId, isEdit, user]);
 
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initial), [form, initial]);
 
@@ -88,14 +90,14 @@ export default function DocEditorPage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [dirty, saving]);
 
-  if (loading || !ready) return <div className="ws-page ws-muted">불러오는 중…</div>;
+  if (!ready) return <div className="ws-page ws-muted">불러오는 중…</div>;
 
-  if (!repo || loadError) {
+  if (loadError) {
     return (
       <div className="ws-page">
         <div className="ws-empty">
-          <h3>{loadError || '볼 수 없는 레포 페이지예요'}</h3>
-          <Link to={repo ? repoPath(repoId) : '/mypage'} className="btn btn--ghost btn--sm">
+          <h3>{loadError}</h3>
+          <Link to={DOCS_PATH} className="btn btn--ghost btn--sm">
             돌아가기
           </Link>
         </div>
@@ -122,9 +124,9 @@ export default function DocEditorPage() {
     setSaving(true);
     setSubmitError('');
     try {
-      if (isEdit) await updateDoc(repoId, user, docId, form);
-      else await createDoc(repoId, user, form);
-      navigate(repoPath(repoId), { state: { tab: 'doc' } });
+      if (isEdit) await updateDoc(user, docId, form);
+      else await createDoc(user, form);
+      navigate(DOCS_PATH);
     } catch (err) {
       setSubmitError(err.message || '저장하지 못했어요.');
       setSaving(false);
@@ -133,15 +135,13 @@ export default function DocEditorPage() {
 
   const handleCancel = () => {
     if (dirty && !window.confirm('작성 중인 내용이 사라져요. 나갈까요?')) return;
-    navigate(repoPath(repoId));
+    navigate(DOCS_PATH);
   };
 
   return (
     <div className="ws-page editor">
       <nav className="editor__crumbs">
-        <Link to={repoPath(repoId)}>
-          {repo.emoji} {repo.name}
-        </Link>
+        <Link to={DOCS_PATH}>해결 기록</Link>
         <span>/</span>
         <span>{isEdit ? '글 수정' : '새 글'}</span>
       </nav>
@@ -189,8 +189,9 @@ export default function DocEditorPage() {
           <dt>개발 환경</dt>
           <dd>
             <TagInput
-              values={form.env}
-              onChange={(env) => set({ env })}
+              values={form.tags}
+              onChange={(tags) => set({ tags })}
+              parse={parseTag}
               placeholder="예: Spring Boot 3.2 입력 후 Enter"
               chipClassName="chip chip--env"
               label="개발 환경"

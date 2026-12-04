@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { getRepoItems, getRepoMembers } from '../../api/repos.js';
-import { listDocs, deleteDoc } from '../../api/docs.js';
-import { accountKey } from '../../api/auth.js';
 import {
   PullRequestIcon,
   IssueIcon,
@@ -16,12 +14,11 @@ import {
   PlusIcon,
 } from '../../components/Icons.jsx';
 import Avatar from '../../components/Avatar.jsx';
-import { repoPath } from './WorkspaceLayout.jsx';
 import RepoMembers from './RepoMembers.jsx';
+import { toTag } from '../../utils/validation.js';
 
 const TABS = [
   { id: 'all', label: '전체' },
-  { id: 'doc', label: '작성한 글' },
   { id: 'pr', label: 'Pull Requests' },
   { id: 'issue', label: 'Issues' },
   { id: 'members', label: '멤버' },
@@ -30,20 +27,10 @@ const TABS = [
 const STATE_LABEL = { open: '진행 중', merged: '머지됨', closed: '닫힘', resolved: '해결됨' };
 const TYPE_ICON = { pr: PullRequestIcon, issue: IssueIcon, doc: NoteIcon };
 
-// 직접 작성한 글을 PR/Issue와 같은 목록 형태로 맞춤
-const docToItem = (doc) => ({
-  ...doc,
-  key: `doc-${doc.id}`,
-  type: 'doc',
-  labels: [],
-  verified: 0,
-});
-
 export default function RepoPage() {
   const { owner, name } = useParams();
   const id = `${owner}/${name}`;
   const { user, repos, loading } = useOutletContext();
-  const location = useLocation();
 
   // GitHub에서 참여 중인 레포만 접근 가능
   const repo = repos.find((r) => r.id === id);
@@ -67,43 +54,27 @@ export default function RepoPage() {
   }
 
   // 레포가 바뀌면 탭·필터 상태를 초기화하도록 key로 새로 마운트
-  return <RepoView key={id} repo={repo} user={user} initialTab={location.state?.tab ?? 'all'} />;
+  return <RepoView key={id} repo={repo} user={user} />;
 }
 
-function RepoView({ repo, user, initialTab }) {
+function RepoView({ repo, user }) {
   const id = repo.id;
   const [items, setItems] = useState(null);
   const [members, setMembers] = useState(null);
-  const [tab, setTab] = useState(initialTab);
+  const [tab, setTab] = useState('all');
 
-  const me = useMemo(() => ({ key: accountKey(user), github: user.github }), [user]);
-
-  const load = useCallback(async () => {
-    const [gh, docs] = await Promise.all([getRepoItems(id), listDocs(id)]);
-    return [
-      ...docs.map(docToItem),
-      ...gh.map((i) => ({ ...i, key: `${i.type}-${i.number}` })),
-    ];
-  }, [id]);
+  const me = useMemo(() => ({ github: user.github }), [user]);
 
   useEffect(() => {
     let alive = true;
-    load().then((data) => alive && setItems(data));
+    getRepoItems(id).then(
+      (gh) => alive && setItems(gh.map((i) => ({ ...i, key: `${i.type}-${i.number}` }))),
+    );
     getRepoMembers(id).then((data) => alive && setMembers(data));
     return () => {
       alive = false;
     };
-  }, [id, load]);
-
-  const handleDelete = async (item) => {
-    if (!window.confirm(`'${item.title}' 글을 삭제할까요?`)) return;
-    try {
-      await deleteDoc(id, user, item.id);
-      setItems(await load());
-    } catch (err) {
-      window.alert(err.message || '삭제하지 못했어요.');
-    }
-  };
+  }, [id]);
 
   return (
     <div className="ws-page">
@@ -116,7 +87,7 @@ function RepoView({ repo, user, initialTab }) {
         </p>
         <div className="repo-head__title">
           <h1>{repo.name}</h1>
-          <Link to={`${repoPath(id)}/new`} className="btn btn--primary btn--sm">
+          <Link to="/mypage/docs/new" className="btn btn--primary btn--sm">
             <PlusIcon width={16} height={16} /> 새 글 쓰기
           </Link>
         </div>
@@ -126,11 +97,24 @@ function RepoView({ repo, user, initialTab }) {
           <div>
             <dt>개발 환경</dt>
             <dd className="props__chips">
-              {repo.env.map((e) => (
-                <span key={e} className="chip">
-                  {e}
-                </span>
-              ))}
+              {/* 칩을 누르면 그 환경 태그가 체크된 해결 기록 목록으로 이동 */}
+              {repo.env.map((e) => {
+                const tag = toTag(e);
+                return tag ? (
+                  <Link
+                    key={e}
+                    to={`/mypage/docs?${new URLSearchParams({ tags: tag })}`}
+                    className="chip chip--link"
+                    title={`${e} 환경의 해결 기록 보기`}
+                  >
+                    {e}
+                  </Link>
+                ) : (
+                  <span key={e} className="chip">
+                    {e}
+                  </span>
+                );
+              })}
             </dd>
           </div>
           <div>
@@ -171,14 +155,12 @@ function RepoView({ repo, user, initialTab }) {
         me={me}
         tab={tab}
         setTab={setTab}
-        repoId={id}
-        onDelete={handleDelete}
       />
     </div>
   );
 }
 
-function RepoItems({ items, members, me, tab, setTab, repoId, onDelete }) {
+function RepoItems({ items, members, me, tab, setTab }) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState('all');
   const [env, setEnv] = useState(null);
@@ -285,28 +267,11 @@ function RepoItems({ items, members, me, tab, setTab, repoId, onDelete }) {
           )}
 
           {filtered.length === 0 ? (
-            tab === 'doc' && count('doc') === 0 ? (
-              <div className="ws-empty">
-                <NoteIcon width={28} height={28} />
-                <h3>아직 작성한 글이 없어요</h3>
-                <p>이 레포에서 겪은 문제와 해결 과정을 직접 기록해 보세요.</p>
-                <Link to={`${repoPath(repoId)}/new`} className="btn btn--primary btn--sm">
-                  새 글 쓰기
-                </Link>
-              </div>
-            ) : (
-              <p className="ws-muted">조건에 맞는 항목이 없어요.</p>
-            )
+            <p className="ws-muted">조건에 맞는 항목이 없어요.</p>
           ) : (
             <ul className="item-list">
               {filtered.map((item) => (
-                <ItemRow
-                  key={item.key}
-                  item={item}
-                  repoId={repoId}
-                  mine={item.type === 'doc' && item.authorKey === me.key}
-                  onDelete={onDelete}
-                />
+                <ItemRow key={item.key} item={item} />
               ))}
             </ul>
           )}
@@ -316,7 +281,8 @@ function RepoItems({ items, members, me, tab, setTab, repoId, onDelete }) {
   );
 }
 
-function ItemRow({ item, repoId, mine, onDelete }) {
+// 해결 기록 목록(DocsPage)에서도 함께 사용
+export function ItemRow({ item, mine, onDelete }) {
   const [open, setOpen] = useState(false);
   const Icon = TYPE_ICON[item.type];
   const { problem, cause, solution } = item.summary ?? {};
@@ -396,7 +362,7 @@ function ItemRow({ item, repoId, mine, onDelete }) {
             {item.type === 'doc' ? (
               mine && (
                 <span className="item__actions">
-                  <Link to={`${repoPath(repoId)}/docs/${item.id}/edit`}>수정</Link>
+                  <Link to={`/mypage/docs/${item.id}/edit`}>수정</Link>
                   <button type="button" onClick={() => onDelete(item)}>
                     삭제
                   </button>
