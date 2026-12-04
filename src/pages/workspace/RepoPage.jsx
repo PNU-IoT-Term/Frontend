@@ -201,9 +201,10 @@ function RepoItems({ items, members, me, tab, setTab, repoId, onDelete }) {
           [
             i.title,
             i.number ? `#${i.number}` : '',
-            i.summary.problem,
-            i.summary.cause,
-            i.summary.solution,
+            i.summary?.problem,
+            i.summary?.cause,
+            i.summary?.solution,
+            i.content ?? '',
             i.body ?? '',
           ]
             .join(' ')
@@ -318,7 +319,7 @@ function RepoItems({ items, members, me, tab, setTab, repoId, onDelete }) {
 function ItemRow({ item, repoId, mine, onDelete }) {
   const [open, setOpen] = useState(false);
   const Icon = TYPE_ICON[item.type];
-  const { problem, cause, solution } = item.summary;
+  const { problem, cause, solution } = item.summary ?? {};
 
   return (
     <li className={`item${open ? ' is-open' : ''}`}>
@@ -366,20 +367,24 @@ function ItemRow({ item, repoId, mine, onDelete }) {
             </div>
           )}
 
-          <dl className="summary">
-            <div>
-              <dt>문제</dt>
-              <dd>{problem}</dd>
-            </div>
-            <div>
-              <dt>원인</dt>
-              <dd>{cause || <em>분석 중</em>}</dd>
-            </div>
-            <div>
-              <dt>해결</dt>
-              <dd>{solution || <em>아직 해결되지 않았어요</em>}</dd>
-            </div>
-          </dl>
+          {item.summary && (
+            <dl className="summary">
+              <div>
+                <dt>문제</dt>
+                <dd>{problem}</dd>
+              </div>
+              <div>
+                <dt>원인</dt>
+                <dd>{cause || <em>분석 중</em>}</dd>
+              </div>
+              <div>
+                <dt>해결</dt>
+                <dd>{solution || <em>아직 해결되지 않았어요</em>}</dd>
+              </div>
+            </dl>
+          )}
+
+          {item.content && <p className="item__memo">{item.content}</p>}
 
           {item.body && <p className="item__memo">{item.body}</p>}
 

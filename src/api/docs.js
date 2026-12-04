@@ -40,17 +40,12 @@ function write(repoId, docs) {
 }
 
 // 편집 가능한 필드만 골라냄
-const pickFields = ({ title, state, env, related, summary, body }) => ({
+const pickFields = ({ title, state, env, related, content }) => ({
   title: title.trim(),
   state,
   env,
   related,
-  summary: {
-    problem: summary.problem.trim(),
-    cause: summary.cause.trim(),
-    solution: summary.solution.trim(),
-  },
-  body: body.trim(),
+  content: content.trim(),
 });
 
 export async function listDocs(repoId) {

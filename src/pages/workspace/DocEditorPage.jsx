@@ -5,20 +5,16 @@ import { accountKey } from '../../api/auth.js';
 import TagInput from '../../components/TagInput.jsx';
 import { repoPath } from './WorkspaceLayout.jsx';
 
+// 새 글의 마크다운 기본 틀
+const TEMPLATE = '## 문제\n\n\n## 원인\n\n\n## 해결\n\n';
+
 const EMPTY = {
   title: '',
   state: 'open',
   env: [],
   related: [],
-  summary: { problem: '', cause: '', solution: '' },
-  body: '',
+  content: TEMPLATE,
 };
-
-const SECTIONS = [
-  { key: 'problem', label: '문제', placeholder: '어떤 문제가 발생했나요? 증상과 재현 방법을 적어 주세요.', required: true },
-  { key: 'cause', label: '원인', placeholder: '원인이 무엇이었나요? 아직 모르면 비워 두세요.' },
-  { key: 'solution', label: '해결', placeholder: '어떻게 해결했나요? 적용한 설정이나 코드 변경을 적어 주세요.' },
-];
 
 // 관련 PR/Issue 번호: '#128' 또는 '128' 형식만 허용
 const parseIssueNumber = (text) => {
@@ -67,8 +63,7 @@ export default function DocEditorPage() {
           state: doc.state,
           env: doc.env,
           related: doc.related,
-          summary: doc.summary,
-          body: doc.body,
+          content: doc.content ?? '',
         };
         setForm(loaded);
         setInitial(loaded);
@@ -112,16 +107,12 @@ export default function DocEditorPage() {
     setForm((f) => ({ ...f, ...patch }));
     setSubmitError('');
   };
-  const setSummary = (key, value) => {
-    setForm((f) => ({ ...f, summary: { ...f.summary, [key]: value } }));
-    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
-  };
-
   const validate = () => {
     const next = {};
     if (!form.title.trim()) next.title = '제목을 입력해 주세요.';
     else if (form.title.trim().length > 100) next.title = '제목은 100자 이하로 입력해 주세요.';
-    if (!form.summary.problem.trim()) next.problem = '어떤 문제였는지 입력해 주세요.';
+    const content = form.content.trim();
+    if (!content || content === TEMPLATE.trim()) next.content = '내용을 입력해 주세요.';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -223,31 +214,21 @@ export default function DocEditorPage() {
       </dl>
 
       <div className="editor__sections">
-        {SECTIONS.map((s) => (
-          <div key={s.key} className="editor__section">
-            <label htmlFor={`doc-${s.key}`}>
-              {s.label}
-              {s.required && <span className="editor__req">*</span>}
-            </label>
-            <AutoTextarea
-              id={`doc-${s.key}`}
-              placeholder={s.placeholder}
-              value={form.summary[s.key]}
-              onChange={(e) => setSummary(s.key, e.target.value)}
-              aria-invalid={!!errors[s.key]}
-            />
-            {errors[s.key] && <p className="field__error">{errors[s.key]}</p>}
-          </div>
-        ))}
-
         <div className="editor__section">
-          <label htmlFor="doc-body">메모</label>
+          <label htmlFor="doc-content">
+            내용 (마크다운)
+            <span className="editor__req">*</span>
+          </label>
           <AutoTextarea
-            id="doc-body"
-            placeholder="참고 링크, 로그, 시도해 본 방법 등 자유롭게 적어 주세요."
-            value={form.body}
-            onChange={(e) => set({ body: e.target.value })}
+            id="doc-content"
+            value={form.content}
+            onChange={(e) => {
+              set({ content: e.target.value });
+              if (errors.content) setErrors((x) => ({ ...x, content: undefined }));
+            }}
+            aria-invalid={!!errors.content}
           />
+          {errors.content && <p className="field__error">{errors.content}</p>}
         </div>
       </div>
 
