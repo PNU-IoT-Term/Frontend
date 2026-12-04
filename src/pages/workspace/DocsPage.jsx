@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
-import { listDocs, deleteDoc } from '../../api/docs.js';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
+import { listDocs, listTags, deleteDoc } from '../../api/docs.js';
 import { accountKey } from '../../api/auth.js';
 import { NoteIcon, PlusIcon } from '../../components/Icons.jsx';
 import { ItemRow } from './RepoPage.jsx';
@@ -15,24 +15,51 @@ const docToItem = (doc) => ({
   verified: 0,
 });
 
-/** 해결 기록 목록. 기록은 레포에 속하지 않고 단체 전체가 함께 본다. */
+/**
+ * 해결 기록 목록. 기록은 레포에 속하지 않고 단체 전체가 함께 본다.
+ * 태그 체크박스로 같은 환경의 기록만 조회 (선택한 태그를 모두 가진 글, AND).
+ * 선택 상태는 URL ?tags=a,b 에 두어 링크로 공유할 수 있음.
+ */
 export default function DocsPage() {
   const { user } = useOutletContext();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tagsParam = searchParams.get('tags') ?? '';
+  const selected = useMemo(() => tagsParam.split(',').filter(Boolean), [tagsParam]);
   const [docs, setDocs] = useState(null);
+  const [allTags, setAllTags] = useState([]);
+
+  // 선택이 빠르게 바뀌어도 마지막 선택의 결과만 반영
+  useEffect(() => {
+    let alive = true;
+    listDocs(selected).then((data) => alive && setDocs(data));
+    return () => {
+      alive = false;
+    };
+  }, [selected]);
 
   useEffect(() => {
     let alive = true;
-    listDocs().then((data) => alive && setDocs(data));
+    listTags().then((data) => alive && setAllTags(data));
     return () => {
       alive = false;
     };
   }, []);
 
+  // 선택된 태그는 어떤 글에도 없더라도(링크로 들어온 경우 등) 체크를 풀 수 있게 함께 표시
+  const options = useMemo(() => [...new Set([...allTags, ...selected])].sort(), [allTags, selected]);
+
+  const setSelected = (tags) =>
+    setSearchParams(tags.length ? { tags: tags.join(',') } : {}, { replace: true });
+  const toggle = (tag) =>
+    setSelected(selected.includes(tag) ? selected.filter((t) => t !== tag) : [...selected, tag].sort());
+
   const handleDelete = async (item) => {
     if (!window.confirm(`'${item.title}' 글을 삭제할까요?`)) return;
     try {
       await deleteDoc(user, item.id);
-      setDocs(await listDocs());
+      const [nextDocs, nextTags] = await Promise.all([listDocs(selected), listTags()]);
+      setDocs(nextDocs);
+      setAllTags(nextTags);
     } catch (err) {
       window.alert(err.message || '삭제하지 못했어요.');
     }
@@ -50,8 +77,27 @@ export default function DocsPage() {
         <p>여러 프로젝트에서 겪은 오류와 해결 과정을 한곳에 모아 봐요.</p>
       </header>
 
+      {options.length > 0 && (
+        <div className="tag-filter" role="group" aria-label="개발 환경 태그 (선택한 태그를 모두 가진 기록)">
+          <span className="tag-filter__label">개발 환경</span>
+          {options.map((t) => (
+            <label key={t} className="tag-filter__opt">
+              <input type="checkbox" checked={selected.includes(t)} onChange={() => toggle(t)} />
+              {t}
+            </label>
+          ))}
+          {selected.length > 0 && (
+            <button type="button" className="tag-filter__clear" onClick={() => setSelected([])}>
+              선택 해제
+            </button>
+          )}
+        </div>
+      )}
+
       {!docs ? (
         <p className="ws-muted">불러오는 중…</p>
+      ) : docs.length === 0 && selected.length > 0 ? (
+        <p className="ws-muted">선택한 환경을 모두 가진 기록이 없어요.</p>
       ) : docs.length === 0 ? (
         <div className="ws-empty">
           <NoteIcon width={28} height={28} />

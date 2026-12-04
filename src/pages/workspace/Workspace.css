@@ -482,6 +482,40 @@
   color: #fff;
 }
 
+.tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 20px;
+  font-size: 0.85rem;
+}
+
+.tag-filter__label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.tag-filter__opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.tag-filter__opt input {
+  accent-color: var(--primary);
+}
+
+.tag-filter__clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  cursor: pointer;
+}
+
 .item-list {
   list-style: none;
   margin: 0;

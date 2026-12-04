@@ -1,11 +1,12 @@
 /**
  * 해결 기록 API (임시 목업). 기록은 레포에 속하지 않고 단체 전체가 함께 본다.
  * 실제 연동 시 각 함수 내부를 백엔드 호출로 교체:
- *   GET    /api/v1/documents       → listDocs
+ *   GET    /api/v1/documents?tags=a,b → listDocs(tags)  (모든 태그를 가진 글만, AND)
  *   GET    /api/v1/documents/:id   → getDoc
  *   POST   /api/v1/documents       → createDoc
  *   PUT    /api/v1/documents/:id   → updateDoc
  *   DELETE /api/v1/documents/:id   → deleteDoc
+ *   GET    /api/v1/tags            → listTags
  *
  * 목업에서는 이 브라우저의 localStorage 한 곳에 저장된다.
  * (같은 브라우저의 다른 계정에게도 보이므로 '팀 공유'처럼 동작)
@@ -48,9 +49,16 @@ const pickFields = ({ title, state, tags, related, content }) => ({
   content: content.trim(),
 });
 
-export async function listDocs() {
+// tags를 모두 가진 글만 반환 (AND). 비어 있으면 전체
+export async function listDocs(tags = []) {
   await delay();
-  return read();
+  return read().filter((d) => tags.every((t) => d.tags?.includes(t)));
+}
+
+// 글에 쓰인 전체 태그 (사전순)
+export async function listTags() {
+  await delay(150);
+  return [...new Set(read().flatMap((d) => d.tags ?? []))].sort();
 }
 
 export async function getDoc(id) {
