@@ -15,6 +15,7 @@ import {
 } from '../../components/Icons.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import RepoMembers from './RepoMembers.jsx';
+import { toTag } from '../../utils/validation.js';
 
 const TABS = [
   { id: 'all', label: '전체' },
@@ -96,11 +97,24 @@ function RepoView({ repo, user }) {
           <div>
             <dt>개발 환경</dt>
             <dd className="props__chips">
-              {repo.env.map((e) => (
-                <span key={e} className="chip">
-                  {e}
-                </span>
-              ))}
+              {/* 칩을 누르면 그 환경 태그가 체크된 해결 기록 목록으로 이동 */}
+              {repo.env.map((e) => {
+                const tag = toTag(e);
+                return tag ? (
+                  <Link
+                    key={e}
+                    to={`/mypage/docs?${new URLSearchParams({ tags: tag })}`}
+                    className="chip chip--link"
+                    title={`${e} 환경의 해결 기록 보기`}
+                  >
+                    {e}
+                  </Link>
+                ) : (
+                  <span key={e} className="chip">
+                    {e}
+                  </span>
+                );
+              })}
             </dd>
           </div>
           <div>

@@ -387,6 +387,11 @@
   gap: 6px;
 }
 
+.chip--link:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 /* ============ Items ============ */
 .items {
   border-top: 1px solid var(--border);
