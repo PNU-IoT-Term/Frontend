@@ -3,6 +3,7 @@ import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom
 import { getDoc, createDoc, updateDoc } from '../../api/docs.js';
 import { accountKey } from '../../api/auth.js';
 import TagInput from '../../components/TagInput.jsx';
+import { toTag } from '../../utils/validation.js';
 import { repoPath } from './WorkspaceLayout.jsx';
 
 // 새 글의 마크다운 기본 틀
@@ -11,7 +12,7 @@ const TEMPLATE = '## 문제\n\n\n## 원인\n\n\n## 해결\n\n';
 const EMPTY = {
   title: '',
   state: 'open',
-  env: [],
+  tags: [],
   related: [],
   content: TEMPLATE,
 };
@@ -21,6 +22,8 @@ const parseIssueNumber = (text) => {
   const m = text.replace(/^#/, '').trim();
   return /^[1-9]\d{0,6}$/.test(m) ? Number(m) : { error: 'PR · Issue 번호를 숫자로 입력해 주세요. (예: #128)' };
 };
+
+const parseTag = (text) => toTag(text) ?? { error: '영문, 숫자, 하이픈(-), 점(.)만 쓸 수 있어요. (예: Spring Boot 3.2)' };
 
 // 입력 내용에 맞춰 높이가 늘어나는 textarea
 function AutoTextarea(props) {
@@ -61,7 +64,7 @@ export default function DocEditorPage() {
         const loaded = {
           title: doc.title,
           state: doc.state,
-          env: doc.env,
+          tags: doc.tags ?? [],
           related: doc.related,
           content: doc.content ?? '',
         };
@@ -189,8 +192,9 @@ export default function DocEditorPage() {
           <dt>개발 환경</dt>
           <dd>
             <TagInput
-              values={form.env}
-              onChange={(env) => set({ env })}
+              values={form.tags}
+              onChange={(tags) => set({ tags })}
+              parse={parseTag}
               placeholder="예: Spring Boot 3.2 입력 후 Enter"
               chipClassName="chip chip--env"
               label="개발 환경"

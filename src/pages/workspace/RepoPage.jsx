@@ -35,6 +35,7 @@ const docToItem = (doc) => ({
   ...doc,
   key: `doc-${doc.id}`,
   type: 'doc',
+  env: doc.tags ?? doc.env ?? [],
   labels: [],
   verified: 0,
 });

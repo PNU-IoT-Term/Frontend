@@ -8,3 +8,10 @@ export const PASSWORD_RULES = [
 ];
 
 export const isValidPassword = (v) => PASSWORD_RULES.every((r) => r.test(v));
+
+// 태그 규칙: 백엔드 domain.ParseTag와 동일 (소문자 영문·숫자·하이픈·점, 하이픈으로 시작/끝 불가, 63자 이하)
+// 공백은 하이픈으로 바꿈: 'Spring Boot 3.2' → 'spring-boot-3.2'. 규칙에 안 맞으면 null
+export const toTag = (text) => {
+  const tag = text.trim().toLowerCase().replace(/\s+/g, '-');
+  return /^[a-z0-9.]([a-z0-9.-]{0,61}[a-z0-9.])?$/.test(tag) ? tag : null;
+};

@@ -40,10 +40,10 @@ function write(repoId, docs) {
 }
 
 // 편집 가능한 필드만 골라냄
-const pickFields = ({ title, state, env, related, content }) => ({
+const pickFields = ({ title, state, tags, related, content }) => ({
   title: title.trim(),
   state,
-  env,
+  tags,
   related,
   content: content.trim(),
 });
