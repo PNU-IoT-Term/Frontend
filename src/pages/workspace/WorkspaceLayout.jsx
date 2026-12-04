@@ -8,6 +8,7 @@ import {
   UserIcon,
   SettingsIcon,
   PlusIcon,
+  NoteIcon,
 } from '../../components/Icons.jsx';
 import './Workspace.css';
 
@@ -75,6 +76,9 @@ export default function WorkspaceLayout() {
         <nav className="ws__nav">
           <NavLink to="/mypage" end className="ws__link">
             <HomeIcon width={18} height={18} /> 홈
+          </NavLink>
+          <NavLink to="/mypage/docs" className="ws__link">
+            <NoteIcon width={18} height={18} /> 해결 기록
           </NavLink>
           <NavLink to="/mypage/settings" className="ws__link">
             <SettingsIcon width={18} height={18} /> 설정
