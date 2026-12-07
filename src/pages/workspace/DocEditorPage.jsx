@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getDoc, createDoc, updateDoc } from '../../api/docs.js';
-import { accountKey } from '../../api/auth.js';
 import TagInput from '../../components/TagInput.jsx';
 import { toTag } from '../../utils/validation.js';
 
@@ -12,16 +11,8 @@ const TEMPLATE = '## 문제\n\n\n## 원인\n\n\n## 해결\n\n';
 
 const EMPTY = {
   title: '',
-  state: 'open',
   tags: [],
-  related: [],
   content: TEMPLATE,
-};
-
-// 관련 PR/Issue 번호: '#128' 또는 '128' 형식만 허용
-const parseIssueNumber = (text) => {
-  const m = text.replace(/^#/, '').trim();
-  return /^[1-9]\d{0,6}$/.test(m) ? Number(m) : { error: 'PR · Issue 번호를 숫자로 입력해 주세요. (예: #128)' };
 };
 
 const parseTag = (text) => toTag(text) ?? { error: '영문, 숫자, 하이픈(-), 점(.)만 쓸 수 있어요. (예: Spring Boot 3.2)' };
@@ -40,7 +31,6 @@ function AutoTextarea(props) {
 export default function DocEditorPage() {
   const { docId } = useParams();
   const navigate = useNavigate();
-  const { user } = useOutletContext();
   const isEdit = !!docId;
 
   const [form, setForm] = useState(EMPTY);
@@ -58,13 +48,10 @@ export default function DocEditorPage() {
     getDoc(docId).then((doc) => {
       if (!alive) return;
       if (!doc) setLoadError('글을 찾을 수 없어요.');
-      else if (doc.authorKey !== accountKey(user)) setLoadError('작성자만 수정할 수 있어요.');
       else {
         const loaded = {
           title: doc.title,
-          state: doc.state,
           tags: doc.tags ?? [],
-          related: doc.related,
           content: doc.content ?? '',
         };
         setForm(loaded);
@@ -75,7 +62,7 @@ export default function DocEditorPage() {
     return () => {
       alive = false;
     };
-  }, [docId, isEdit, user]);
+  }, [docId, isEdit]);
 
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initial), [form, initial]);
 
@@ -113,6 +100,7 @@ export default function DocEditorPage() {
     const next = {};
     if (!form.title.trim()) next.title = '제목을 입력해 주세요.';
     else if (form.title.trim().length > 100) next.title = '제목은 100자 이하로 입력해 주세요.';
+    if (form.tags.length === 0) next.tags = '개발 환경을 하나 이상 입력해 주세요.';
     const content = form.content.trim();
     if (!content || content === TEMPLATE.trim()) next.content = '내용을 입력해 주세요.';
     setErrors(next);
@@ -124,8 +112,8 @@ export default function DocEditorPage() {
     setSaving(true);
     setSubmitError('');
     try {
-      if (isEdit) await updateDoc(user, docId, form);
-      else await createDoc(user, form);
+      if (isEdit) await updateDoc(docId, form);
+      else await createDoc(form);
       navigate(DOCS_PATH);
     } catch (err) {
       setSubmitError(err.message || '저장하지 못했어요.');
@@ -163,53 +151,20 @@ export default function DocEditorPage() {
 
       <dl className="props editor__props">
         <div>
-          <dt>상태</dt>
-          <dd>
-            <div className="segmented" role="radiogroup" aria-label="상태">
-              {[
-                { id: 'open', label: '진행 중' },
-                { id: 'resolved', label: '해결됨' },
-              ].map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={form.state === s.id}
-                  className="segmented__item"
-                  onClick={() => set({ state: s.id })}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </dd>
-        </div>
-
-        <div>
           <dt>개발 환경</dt>
           <dd>
             <TagInput
               values={form.tags}
-              onChange={(tags) => set({ tags })}
+              onChange={(tags) => {
+                set({ tags });
+                if (errors.tags) setErrors((x) => ({ ...x, tags: undefined }));
+              }}
               parse={parseTag}
               placeholder="예: Spring Boot 3.2 입력 후 Enter"
               chipClassName="chip chip--env"
               label="개발 환경"
             />
-          </dd>
-        </div>
-
-        <div>
-          <dt>관련 PR · Issue</dt>
-          <dd>
-            <TagInput
-              values={form.related}
-              onChange={(related) => set({ related: [...related].sort((a, b) => a - b) })}
-              placeholder="예: #128 입력 후 Enter"
-              parse={parseIssueNumber}
-              format={(n) => `#${n}`}
-              label="관련 PR · Issue 번호"
-            />
+            {errors.tags && <p className="field__error">{errors.tags}</p>}
           </dd>
         </div>
       </dl>

@@ -282,7 +282,7 @@ function RepoItems({ items, members, me, tab, setTab }) {
 }
 
 // 해결 기록 목록(DocsPage)에서도 함께 사용
-export function ItemRow({ item, mine, onDelete }) {
+export function ItemRow({ item, onDelete }) {
   const [open, setOpen] = useState(false);
   const Icon = TYPE_ICON[item.type];
   const { problem, cause, solution } = item.summary ?? {};
@@ -312,7 +312,7 @@ export function ItemRow({ item, mine, onDelete }) {
               <ShieldIcon width={13} height={13} /> {item.verified}
             </span>
           )}
-          <span className={`state state--${item.state}`}>{STATE_LABEL[item.state]}</span>
+          {item.state && <span className={`state state--${item.state}`}>{STATE_LABEL[item.state]}</span>}
         </span>
       </button>
 
@@ -356,18 +356,16 @@ export function ItemRow({ item, mine, onDelete }) {
 
           <footer className="item__foot">
             <span>
-              {item.author} · {item.updatedAt}
+              {[item.author, item.updatedAt].filter(Boolean).join(' · ')}
               {item.related.length > 0 && <> · 관련 {item.related.map((n) => `#${n}`).join(', ')}</>}
             </span>
             {item.type === 'doc' ? (
-              mine && (
-                <span className="item__actions">
-                  <Link to={`/mypage/docs/${item.id}/edit`}>수정</Link>
-                  <button type="button" onClick={() => onDelete(item)}>
-                    삭제
-                  </button>
-                </span>
-              )
+              <span className="item__actions">
+                <Link to={`/mypage/docs/${item.id}/edit`}>수정</Link>
+                <button type="button" onClick={() => onDelete(item)}>
+                  삭제
+                </button>
+              </span>
             ) : (
               <a href={item.url} target="_blank" rel="noreferrer">
                 GitHub에서 보기 <ExternalIcon width={14} height={14} />
