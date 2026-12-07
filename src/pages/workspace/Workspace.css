@@ -899,6 +899,41 @@
   color: var(--text);
 }
 
+/* 해결 기록 본문 (마크다운 렌더링) */
+.item__md {
+  margin-top: 12px;
+  padding: 0 4px;
+  font-size: 0.9rem;
+  color: var(--text);
+  line-height: 1.6;
+}
+.item__md > :first-child { margin-top: 0; }
+.item__md h1, .item__md h2, .item__md h3 { margin: 16px 0 6px; font-size: 1rem; }
+.item__md p, .item__md ul, .item__md ol, .item__md pre { margin: 6px 0; }
+.item__md ul, .item__md ol { padding-left: 20px; }
+.item__md code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+}
+.item__md pre {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  overflow-x: auto;
+}
+.item__md pre code { padding: 0; background: none; }
+.item__md a { color: var(--primary); }
+.item__md blockquote {
+  margin: 6px 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+  color: var(--text-muted);
+}
+
 .summary dd {
   white-space: pre-wrap;
 }
