@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { listDocs, listTags, deleteDoc } from '../../api/docs.js';
-import { accountKey } from '../../api/auth.js';
 import { NoteIcon, PlusIcon } from '../../components/Icons.jsx';
 import { ItemRow } from './RepoPage.jsx';
 
@@ -12,6 +11,9 @@ const docToItem = (doc) => ({
   type: 'doc',
   env: doc.tags ?? [],
   labels: [],
+  related: [], // 백엔드 문서에는 없음. ItemRow가 배열로 읽음
+  // 서버 시간(UTC)을 로컬 날짜 YYYY-MM-DD로. 그냥 자르면 한국 오전 9시 전 글이 전날로 보임
+  updatedAt: new Date(doc.updatedAt).toLocaleDateString('sv-SE'),
   verified: 0,
 });
 
@@ -21,7 +23,6 @@ const docToItem = (doc) => ({
  * 선택 상태는 URL ?tags=a,b 에 두어 링크로 공유할 수 있음.
  */
 export default function DocsPage() {
-  const { user } = useOutletContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const tagsParam = searchParams.get('tags') ?? '';
   const selected = useMemo(() => tagsParam.split(',').filter(Boolean), [tagsParam]);
@@ -56,7 +57,7 @@ export default function DocsPage() {
   const handleDelete = async (item) => {
     if (!window.confirm(`'${item.title}' 글을 삭제할까요?`)) return;
     try {
-      await deleteDoc(user, item.id);
+      await deleteDoc(item.id);
       const [nextDocs, nextTags] = await Promise.all([listDocs(selected), listTags()]);
       setDocs(nextDocs);
       setAllTags(nextTags);
@@ -110,13 +111,11 @@ export default function DocsPage() {
       ) : (
         <ul className="item-list">
           {docs
-            .map(docToItem)
-            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+            .map(docToItem) // 백엔드가 최근 수정순으로 정렬해서 줌
             .map((item) => (
               <ItemRow
                 key={item.key}
                 item={item}
-                mine={item.authorKey === accountKey(user)}
                 onDelete={handleDelete}
               />
             ))}

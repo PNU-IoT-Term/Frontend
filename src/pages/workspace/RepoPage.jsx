@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
+import Markdown from 'react-markdown';
 import { getRepoItems, getRepoMembers } from '../../api/repos.js';
+import { getDoc } from '../../api/docs.js';
 import {
   PullRequestIcon,
   IssueIcon,
@@ -282,8 +284,21 @@ function RepoItems({ items, members, me, tab, setTab }) {
 }
 
 // 해결 기록 목록(DocsPage)에서도 함께 사용
-export function ItemRow({ item, mine, onDelete }) {
+export function ItemRow({ item, onDelete }) {
   const [open, setOpen] = useState(false);
+  // 해결 기록 목록 응답에는 본문이 없어서 처음 펼칠 때 불러옴 (undefined: 안 불러옴, null: 불러오는 중)
+  const [content, setContent] = useState(item.content);
+  const toggle = () => {
+    setOpen((v) => !v);
+    if (item.type !== 'doc' || content !== undefined) return;
+    setContent(null);
+    getDoc(item.id)
+      .then((doc) => setContent(doc?.content ?? ''))
+      .catch((err) => {
+        setContent(undefined); // 다시 펼치면 재시도
+        window.alert(err.message || '본문을 불러오지 못했어요.');
+      });
+  };
   const Icon = TYPE_ICON[item.type];
   const { problem, cause, solution } = item.summary ?? {};
 
@@ -292,7 +307,7 @@ export function ItemRow({ item, mine, onDelete }) {
       <button
         type="button"
         className="item__row"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-expanded={open}
       >
         <ChevronRightIcon className="item__chevron" width={16} height={16} />
@@ -312,7 +327,7 @@ export function ItemRow({ item, mine, onDelete }) {
               <ShieldIcon width={13} height={13} /> {item.verified}
             </span>
           )}
-          <span className={`state state--${item.state}`}>{STATE_LABEL[item.state]}</span>
+          {item.state && <span className={`state state--${item.state}`}>{STATE_LABEL[item.state]}</span>}
         </span>
       </button>
 
@@ -350,24 +365,29 @@ export function ItemRow({ item, mine, onDelete }) {
             </dl>
           )}
 
-          {item.content && <p className="item__memo">{item.content}</p>}
+          {content === null && <p className="item__memo ws-muted">불러오는 중…</p>}
+          {content && (item.type === 'doc' ? (
+            <div className="item__md">
+              <Markdown>{content}</Markdown>
+            </div>
+          ) : (
+            <p className="item__memo">{content}</p>
+          ))}
 
           {item.body && <p className="item__memo">{item.body}</p>}
 
           <footer className="item__foot">
             <span>
-              {item.author} · {item.updatedAt}
+              {[item.author, item.updatedAt].filter(Boolean).join(' · ')}
               {item.related.length > 0 && <> · 관련 {item.related.map((n) => `#${n}`).join(', ')}</>}
             </span>
             {item.type === 'doc' ? (
-              mine && (
-                <span className="item__actions">
-                  <Link to={`/mypage/docs/${item.id}/edit`}>수정</Link>
-                  <button type="button" onClick={() => onDelete(item)}>
-                    삭제
-                  </button>
-                </span>
-              )
+              <span className="item__actions">
+                <Link to={`/mypage/docs/${item.id}/edit`}>수정</Link>
+                <button type="button" onClick={() => onDelete(item)}>
+                  삭제
+                </button>
+              </span>
             ) : (
               <a href={item.url} target="_blank" rel="noreferrer">
                 GitHub에서 보기 <ExternalIcon width={14} height={14} />
