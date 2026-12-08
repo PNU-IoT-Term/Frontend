@@ -275,3 +275,7 @@
     padding: 28px 20px;
   }
 }
+
+.login__test + .login__test {
+  margin-top: 8px;
+}
