@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { loginWithGithub, loginWithEmail, TEST_ACCOUNT } from '../api/auth.js';
+import { loginWithGithub, loginWithEmail, DEV_ACCOUNTS } from '../api/auth.js';
 import { GitHubIcon } from '../components/Icons.jsx';
 import AuthLayout from '../components/AuthLayout.jsx';
 import { EMAIL_RE } from '../utils/validation.js';
@@ -40,7 +40,7 @@ export default function LoginPage() {
   const validate = () => {
     const next = {};
     if (!email.trim()) next.email = '이메일을 입력해 주세요.';
-    else if (email.trim() !== TEST_ACCOUNT.email && !EMAIL_RE.test(email.trim()))
+    else if (!DEV_ACCOUNTS.some((a) => a.email === email.trim()) && !EMAIL_RE.test(email.trim()))
       next.email = '올바른 이메일 형식이 아닙니다.';
     if (!password) next.password = '비밀번호를 입력해 주세요.';
     setErrors(next);
@@ -142,25 +142,27 @@ export default function LoginPage() {
             아직 계정이 없나요? <Link to="/signup">회원가입</Link>
           </p>
 
-          {import.meta.env.DEV && (
-            <div className="login__test">
-              <span>
-                테스트 계정 · <code>{TEST_ACCOUNT.email}</code> / <code>{TEST_ACCOUNT.password}</code>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(TEST_ACCOUNT.email);
-                  setPassword(TEST_ACCOUNT.password);
-                  setErrors({});
-                  setSubmitError('');
-                }}
-                disabled={busy}
-              >
-                자동 입력
-              </button>
-            </div>
-          )}
+          {import.meta.env.DEV &&
+            DEV_ACCOUNTS.map((a) => (
+              <div key={a.email} className="login__test">
+                <span>
+                  {a.role === 'admin' ? '관리자 계정' : '테스트 계정'} · <code>{a.email}</code> /{' '}
+                  <code>{a.password}</code>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(a.email);
+                    setPassword(a.password);
+                    setErrors({});
+                    setSubmitError('');
+                  }}
+                  disabled={busy}
+                >
+                  자동 입력
+                </button>
+              </div>
+            ))}
     </AuthLayout>
   );
 }

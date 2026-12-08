@@ -17,7 +17,20 @@ export const TEST_ACCOUNT = {
   password: 'qwer1234',
   name: '테스트 사용자',
   github: 'test-dev', // GitHub 연동된 상태로 시작 (예제 레포가 보이도록)
+  role: 'member',
 };
+
+// 개발용 관리자 계정 (백엔드 연동 시 삭제). 관리자 페이지(/admin) 접근 가능
+export const ADMIN_ACCOUNT = {
+  email: 'admin',
+  password: 'qwer1234',
+  name: '관리자',
+  github: null,
+  role: 'admin',
+};
+
+// 이메일 형식이 아닌 개발용 아이디 (로그인 화면의 이메일 형식 검사에서 예외)
+export const DEV_ACCOUNTS = [TEST_ACCOUNT, ADMIN_ACCOUNT];
 
 // 목업 회원가입으로 만든 계정은 이 브라우저의 localStorage에만 저장됨
 const USERS_KEY = 'mock_users';
@@ -38,7 +51,7 @@ function saveRegisteredUsers(users) {
   }
 }
 
-const allUsers = () => [TEST_ACCOUNT, ...loadRegisteredUsers()];
+const allUsers = () => [...DEV_ACCOUNTS, ...loadRegisteredUsers()];
 const sameEmail = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 // 설정 화면에서 바꾼 값(이름, GitHub 연동)을 계정별로 저장해 다시 로그인해도 유지
@@ -68,7 +81,12 @@ const withOverrides = (user) => ({ ...user, ...loadOverrides()[accountKey(user)]
 
 export async function loginWithGithub() {
   await delay(600);
-  return withOverrides({ name: 'GitHub 사용자', github: 'github-user', provider: 'github' });
+  return withOverrides({
+    name: 'GitHub 사용자',
+    github: 'github-user',
+    role: 'member',
+    provider: 'github',
+  });
 }
 
 export async function loginWithEmail({ email, password }) {
@@ -81,6 +99,7 @@ export async function loginWithEmail({ email, password }) {
     name: found.name,
     email: found.email,
     github: found.github ?? null,
+    role: found.role ?? 'member',
     provider: 'email',
   });
 }
@@ -120,5 +139,8 @@ export async function signupWithEmail({ name, email, password }) {
     throw err;
   }
   saveRegisteredUsers([...loadRegisteredUsers(), { name, email, password }]);
-  return { name, email, github: null, provider: 'email' };
+  return { name, email, github: null, role: 'member', provider: 'email' };
 }
+
+// 관리자 여부. 프론트 표시용일 뿐이고 실제 권한 확인은 백엔드에서 해야 함
+export const isAdmin = (user) => user?.role === 'admin';

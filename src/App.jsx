@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import MainPage from './pages/MainPage.jsx';
@@ -11,10 +11,14 @@ import SettingsPage from './pages/workspace/SettingsPage.jsx';
 import DocEditorPage from './pages/workspace/DocEditorPage.jsx';
 import DocsPage from './pages/workspace/DocsPage.jsx';
 import AddRepoPage from './pages/workspace/AddRepoPage.jsx';
+import AdminLayout from './pages/admin/AdminLayout.jsx';
+import AdminLogsPage from './pages/admin/AdminLogsPage.jsx';
+import AdminMetricsPage from './pages/admin/AdminMetricsPage.jsx';
 
 export default function App() {
-  // 워크스페이스는 앱 화면이라 푸터를 숨김
-  const inWorkspace = useLocation().pathname.startsWith('/mypage');
+  // 워크스페이스·관리자는 앱 화면이라 푸터를 숨김
+  const { pathname } = useLocation();
+  const inApp = pathname.startsWith('/mypage') || pathname.startsWith('/admin');
 
   return (
     <>
@@ -33,10 +37,15 @@ export default function App() {
             <Route path="settings" element={<SettingsPage />} />
             <Route path="add" element={<AddRepoPage />} />
           </Route>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="logs" replace />} />
+            <Route path="logs" element={<AdminLogsPage />} />
+            <Route path="metrics" element={<AdminMetricsPage />} />
+          </Route>
           <Route path="*" element={<MainPage />} />
         </Routes>
       </main>
-      {!inWorkspace && <Footer />}
+      {!inApp && <Footer />}
     </>
   );
 }

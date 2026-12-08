@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { UserIcon, HomeIcon, LogoutIcon, SettingsIcon } from './Icons.jsx';
+import { isAdmin } from '../api/auth.js';
+import { UserIcon, HomeIcon, LogoutIcon, SettingsIcon, ShieldIcon } from './Icons.jsx';
 import { SERVICE_NAME } from '../config.js';
 import './Header.css';
 
@@ -25,6 +26,7 @@ export default function Header() {
           </NavLink>
           {/* 비로그인 상태면 WorkspaceLayout이 로그인 페이지로 보내고, 로그인 후 워크스페이스로 돌아옴 */}
           <NavLink to="/mypage">워크스페이스</NavLink>
+          {isAdmin(user) && <NavLink to="/admin">관리자</NavLink>}
         </nav>
 
         <div className="header__actions">
@@ -95,6 +97,11 @@ function UserMenu({ user, onLogout }) {
           <Link to="/mypage/settings" className="user-menu__item" role="menuitem">
             <SettingsIcon width={16} height={16} /> 설정
           </Link>
+          {isAdmin(user) && (
+            <Link to="/admin" className="user-menu__item" role="menuitem">
+              <ShieldIcon width={16} height={16} /> 관리자 페이지
+            </Link>
+          )}
           <button type="button" className="user-menu__item" role="menuitem" onClick={onLogout}>
             <LogoutIcon width={16} height={16} /> 로그아웃
           </button>
