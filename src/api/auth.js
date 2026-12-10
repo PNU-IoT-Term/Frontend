@@ -1,11 +1,9 @@
 /**
- * 인증 API (임시 목업).
- * 백엔드가 준비되면 각 함수 내부만 실제 요청으로 교체하면 됩니다.
- *   - GitHub: window.location.href = `${API_BASE}/oauth2/authorization/github` 형태로 리다이렉트
- *   - 이메일 로그인: fetch(`${API_BASE}/auth/login`, { method: 'POST', body: ... })
- *   - 회원가입: fetch(`${API_BASE}/auth/signup`, { method: 'POST', body: ... })
- *   - 프로필 수정: PATCH /me
- *   - GitHub 연결/해제: GET /oauth2/authorization/github (연결), DELETE /me/github (해제)
+ * 인증 API. GitHub 연동만 백엔드를 쓰고, 이메일 로그인·회원가입·프로필은 아직 목업.
+ *   GET    /api/v1/github/login    → loginWithGithub, connectGithub (GitHub 동의 화면으로 이동)
+ *   GET    /api/v1/github/me       → fetchGithubLogin
+ *   DELETE /api/v1/github/session  → disconnectGithub, endGithubSession
+ * 백엔드가 OAuth를 마치면 /mypage/settings로 돌아온다 (실패 시 ?github=error).
  */
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -79,15 +77,39 @@ function saveOverride(key, patch) {
 
 const withOverrides = (user) => ({ ...user, ...loadOverrides()[accountKey(user)] });
 
-export async function loginWithGithub() {
-  await delay(600);
-  return withOverrides({
-    name: 'GitHub 사용자',
-    github: 'github-user',
-    role: 'member',
-    provider: 'github',
-  });
+const GITHUB_SESSION_URL = '/api/v1/github/session';
+
+// 페이지 전체가 GitHub로 이동하므로 끝나지 않는 Promise를 돌려줌 (버튼은 "이동 중" 상태로 남음)
+function goToGithubLogin() {
+  window.location.assign('/api/v1/github/login');
+  return new Promise(() => {});
 }
+
+/**
+ * 백엔드 세션에 연동된 GitHub login.
+ * 미연동이면 null. 백엔드에 GitHub 기능이 없거나(404) 응답이 없으면 undefined → 호출부는 기존 값을 유지
+ */
+export async function fetchGithubLogin() {
+  try {
+    const res = await fetch('/api/v1/github/me');
+    if (res.status === 401) return null;
+    if (!res.ok) return undefined;
+    return (await res.json()).login;
+  } catch {
+    return undefined;
+  }
+}
+
+// 앱 로그아웃 시 이 브라우저의 GitHub 세션도 끊음. 실패해도 로그아웃은 진행
+export async function endGithubSession() {
+  try {
+    await fetch(GITHUB_SESSION_URL, { method: 'DELETE' });
+  } catch {
+    /* 무시 */
+  }
+}
+
+export const loginWithGithub = goToGithubLogin;
 
 export async function loginWithEmail({ email, password }) {
   await delay(600);
@@ -95,13 +117,16 @@ export async function loginWithEmail({ email, password }) {
   if (!found) {
     throw new Error('이메일 또는 비밀번호가 올바르지 않습니다.');
   }
-  return withOverrides({
+  const user = withOverrides({
     name: found.name,
     email: found.email,
     github: found.github ?? null,
     role: found.role ?? 'member',
     provider: 'email',
   });
+  // 백엔드 GitHub 세션이 있으면 그 값이 우선
+  const github = await fetchGithubLogin();
+  return github === undefined ? user : { ...user, github };
 }
 
 export async function updateProfile(user, { name }) {
@@ -110,24 +135,14 @@ export async function updateProfile(user, { name }) {
   return { ...user, name };
 }
 
-export async function connectGithub(user) {
-  await delay(600);
-  // 목업: 실제로는 GitHub OAuth 화면으로 이동했다가 돌아옴
-  // 테스트 계정은 원래 연동돼 있던 test-dev로 다시 연결 (예제 레포가 이 계정에 묶여 있음)
-  const github =
-    user.email === TEST_ACCOUNT.email
-      ? TEST_ACCOUNT.github
-      : `${(user.email ?? 'user').split('@')[0]}-gh`;
-  saveOverride(accountKey(user), { github });
-  return { ...user, github };
-}
+export const connectGithub = goToGithubLogin;
 
 export async function disconnectGithub(user) {
-  await delay(400);
   if (user.provider === 'github') {
     throw new Error('GitHub로 가입한 계정은 연동을 해제할 수 없어요.');
   }
-  saveOverride(accountKey(user), { github: null });
+  const res = await fetch(GITHUB_SESSION_URL, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`연동 해제에 실패했어요. (${res.status})`);
   return { ...user, github: null };
 }
 
