@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { updateProfile, connectGithub, disconnectGithub } from '../../api/auth.js';
 import { getTheme, setTheme } from '../../utils/theme.js';
@@ -140,7 +140,11 @@ function ProfileSection({ user, updateUser }) {
 
 function GithubSection({ user, updateUser }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // 백엔드 OAuth 콜백이 실패하면 ?github=error로 돌아옴
+  const [searchParams] = useSearchParams();
+  const [error, setError] = useState(() =>
+    searchParams.get('github') === 'error' ? 'GitHub 연동에 실패했어요. 다시 시도해 주세요.' : '',
+  );
   const connected = !!user.github;
   const locked = user.provider === 'github';
 
