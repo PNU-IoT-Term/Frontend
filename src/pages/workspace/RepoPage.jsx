@@ -1,43 +1,64 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
-import { getRepoItems, getRepoMembers } from '../../api/repos.js';
+import { getRepoItems } from '../../api/repos.js';
 import { getDoc } from '../../api/docs.js';
 import {
   PullRequestIcon,
   IssueIcon,
   NoteIcon,
-  TeamIcon,
   GitHubIcon,
   SearchIcon,
   ChevronRightIcon,
   ExternalIcon,
-  ShieldIcon,
   PlusIcon,
 } from '../../components/Icons.jsx';
-import Avatar from '../../components/Avatar.jsx';
-import RepoMembers from './RepoMembers.jsx';
 import { toTag } from '../../utils/validation.js';
 
 const TABS = [
   { id: 'all', label: '전체' },
   { id: 'pr', label: 'Pull Requests' },
   { id: 'issue', label: 'Issues' },
-  { id: 'members', label: '멤버' },
 ];
 
 const STATE_LABEL = { open: '진행 중', merged: '머지됨', closed: '닫힘', resolved: '해결됨' };
 const TYPE_ICON = { pr: PullRequestIcon, issue: IssueIcon, doc: NoteIcon };
 
+// 백엔드의 GitHub Issue·PR 응답을 ItemRow가 쓰는 형태로 맞춤
+const githubToItem = ({ body, ...item }) => ({
+  ...item,
+  key: `${item.type}-${item.number}`,
+  env: [],
+  content: body,
+  // 서버 시간(UTC)을 로컬 날짜 YYYY-MM-DD로
+  updatedAt: new Date(item.updatedAt).toLocaleDateString('sv-SE'),
+});
+
 export default function RepoPage() {
   const { owner, name } = useParams();
   const id = `${owner}/${name}`;
-  const { user, repos, loading } = useOutletContext();
+  const { user, repos, loading, reposError, unlinkIfExpired } = useOutletContext();
 
   // GitHub에서 참여 중인 레포만 접근 가능
   const repo = repos.find((r) => r.id === id);
 
   if (loading) return <div className="ws-page ws-muted">불러오는 중…</div>;
+
+  if (!user.github || reposError) {
+    return (
+      <div className="ws-page">
+        <div className="ws-empty">
+          <h3>{user.github ? '레포를 불러오지 못했어요' : 'GitHub 계정을 연동해 주세요'}</h3>
+          <p>{reposError || '레포 페이지를 보려면 GitHub 연동이 필요해요.'}</p>
+          {!user.github && (
+            <Link to="/mypage/settings" className="btn btn--primary btn--sm">
+              설정에서 연동하기
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (!repo) {
     return (
@@ -56,26 +77,29 @@ export default function RepoPage() {
   }
 
   // 레포가 바뀌면 탭·필터 상태를 초기화하도록 key로 새로 마운트
-  return <RepoView key={id} repo={repo} user={user} />;
+  return <RepoView key={id} repo={repo} unlinkIfExpired={unlinkIfExpired} />;
 }
 
-function RepoView({ repo, user }) {
+function RepoView({ repo, unlinkIfExpired }) {
   const id = repo.id;
   const [items, setItems] = useState(null);
-  const [members, setMembers] = useState(null);
+  const [error, setError] = useState('');
   const [tab, setTab] = useState('all');
-
-  const me = useMemo(() => ({ github: user.github }), [user]);
 
   useEffect(() => {
     let alive = true;
-    getRepoItems(id).then(
-      (gh) => alive && setItems(gh.map((i) => ({ ...i, key: `${i.type}-${i.number}` }))),
-    );
-    getRepoMembers(id).then((data) => alive && setMembers(data));
+    getRepoItems(id)
+      .then((gh) => alive && setItems(gh.map(githubToItem)))
+      .catch((err) => {
+        if (!alive) return;
+        setError(err.message);
+        unlinkIfExpired(err);
+      });
     return () => {
       alive = false;
     };
+    // unlinkIfExpired는 user가 바뀔 때마다 새로 만들어지므로 제외
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   return (
@@ -121,56 +145,25 @@ function RepoView({ repo, user }) {
           </div>
           <div>
             <dt>언어</dt>
-            <dd>{repo.language}</dd>
-          </div>
-          <div>
-            <dt>참여자</dt>
-            <dd>
-              <button
-                type="button"
-                className="member-stack"
-                onClick={() => {
-                  setTab('members');
-                  document.getElementById('repo-tabs')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                title="멤버 보기"
-              >
-                {members ? (
-                  <span className="member-stack__avatars">
-                    {members.slice(0, 5).map((m) => (
-                      <Avatar key={m.login} name={m.name} seed={m.login} size={24} ring />
-                    ))}
-                  </span>
-                ) : (
-                  <TeamIcon width={15} height={15} />
-                )}
-                <span>{repo.members}명</span>
-              </button>
-            </dd>
+            <dd>{repo.language || '-'}</dd>
           </div>
         </dl>
       </header>
 
-      <RepoItems
-        items={items}
-        members={members}
-        me={me}
-        tab={tab}
-        setTab={setTab}
-      />
+      {error ? (
+        <p className="login__alert" role="alert">
+          {error}
+        </p>
+      ) : (
+        <RepoItems items={items} tab={tab} setTab={setTab} />
+      )}
     </div>
   );
 }
 
-function RepoItems({ items, members, me, tab, setTab }) {
+function RepoItems({ items, tab, setTab }) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState('all');
-  const [env, setEnv] = useState(null);
-
-  const envOptions = useMemo(
-    () => [...new Set((items ?? []).flatMap((i) => i.env))].sort(),
-    [items],
-  );
 
   const filtered = useMemo(() => {
     if (!items) return [];
@@ -178,34 +171,16 @@ function RepoItems({ items, members, me, tab, setTab }) {
     return items
       .filter((i) => tab === 'all' || i.type === tab)
       .filter((i) => state === 'all' || (state === 'open' ? i.state === 'open' : i.state !== 'open'))
-      .filter((i) => !env || i.env.includes(env))
       .filter(
         (i) =>
           !q ||
-          [
-            i.title,
-            i.number ? `#${i.number}` : '',
-            i.summary?.problem,
-            i.summary?.cause,
-            i.summary?.solution,
-            i.content ?? '',
-            i.body ?? '',
-          ]
-            .join(' ')
-            .toLowerCase()
-            .includes(q),
-      )
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, [items, tab, query, state, env]);
+          [i.title, `#${i.number}`, i.author, ...i.labels, i.content].join(' ').toLowerCase().includes(q),
+      );
+  }, [items, tab, query, state]);
 
-  if (!items) return <p className="ws-muted">정리된 내용을 불러오는 중…</p>;
+  if (!items) return <p className="ws-muted">Issue와 PR을 불러오는 중…</p>;
 
-  const count = (t) =>
-    t === 'members'
-      ? (members?.length ?? 0)
-      : t === 'all'
-        ? items.length
-        : items.filter((i) => i.type === t).length;
+  const count = (t) => (t === 'all' ? items.length : items.filter((i) => i.type === t).length);
 
   return (
     <section className="items">
@@ -225,59 +200,31 @@ function RepoItems({ items, members, me, tab, setTab }) {
         ))}
       </div>
 
-      {tab === 'members' ? (
-        <RepoMembers members={members} items={items} me={me} />
+      <div className="items__filters">
+        <label className="ws-search ws-search--sm">
+          <SearchIcon width={16} height={16} />
+          <input
+            type="search"
+            placeholder="제목, 번호, 작성자, 라벨, 본문 검색"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <select value={state} onChange={(e) => setState(e.target.value)} aria-label="상태 필터">
+          <option value="all">모든 상태</option>
+          <option value="open">진행 중</option>
+          <option value="done">해결됨</option>
+        </select>
+      </div>
+
+      {filtered.length === 0 ? (
+        <p className="ws-muted">조건에 맞는 항목이 없어요.</p>
       ) : (
-        <>
-          <div className="items__filters">
-            <label className="ws-search ws-search--sm">
-              <SearchIcon width={16} height={16} />
-              <input
-                type="search"
-                placeholder="제목, 번호, 문제·원인·해결 내용 검색"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            <select value={state} onChange={(e) => setState(e.target.value)} aria-label="상태 필터">
-              <option value="all">모든 상태</option>
-              <option value="open">진행 중</option>
-              <option value="done">해결됨</option>
-            </select>
-          </div>
-
-          {envOptions.length > 0 && (
-            <div className="env-filter" aria-label="개발 환경 필터">
-              <button
-                type="button"
-                className={`env-filter__chip${env === null ? ' is-active' : ''}`}
-                onClick={() => setEnv(null)}
-              >
-                모든 환경
-              </button>
-              {envOptions.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  className={`env-filter__chip${env === e ? ' is-active' : ''}`}
-                  onClick={() => setEnv(env === e ? null : e)}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {filtered.length === 0 ? (
-            <p className="ws-muted">조건에 맞는 항목이 없어요.</p>
-          ) : (
-            <ul className="item-list">
-              {filtered.map((item) => (
-                <ItemRow key={item.key} item={item} />
-              ))}
-            </ul>
-          )}
-        </>
+        <ul className="item-list">
+          {filtered.map((item) => (
+            <ItemRow key={item.key} item={item} />
+          ))}
+        </ul>
       )}
     </section>
   );
@@ -300,7 +247,6 @@ export function ItemRow({ item, onDelete }) {
       });
   };
   const Icon = TYPE_ICON[item.type];
-  const { problem, cause, solution } = item.summary ?? {};
 
   return (
     <li className={`item${open ? ' is-open' : ''}`}>
@@ -322,11 +268,6 @@ export function ItemRow({ item, onDelete }) {
           {item.number && <span className="item__num">#{item.number}</span>}
         </span>
         <span className="item__meta">
-          {item.verified > 0 && (
-            <span className="badge badge--verified" title="팀 검증 횟수">
-              <ShieldIcon width={13} height={13} /> {item.verified}
-            </span>
-          )}
           {item.state && <span className={`state state--${item.state}`}>{STATE_LABEL[item.state]}</span>}
         </span>
       </button>
@@ -348,38 +289,17 @@ export function ItemRow({ item, onDelete }) {
             </div>
           )}
 
-          {item.summary && (
-            <dl className="summary">
-              <div>
-                <dt>문제</dt>
-                <dd>{problem}</dd>
-              </div>
-              <div>
-                <dt>원인</dt>
-                <dd>{cause || <em>분석 중</em>}</dd>
-              </div>
-              <div>
-                <dt>해결</dt>
-                <dd>{solution || <em>아직 해결되지 않았어요</em>}</dd>
-              </div>
-            </dl>
-          )}
-
           {content === null && <p className="item__memo ws-muted">불러오는 중…</p>}
-          {content && (item.type === 'doc' ? (
+          {content && (
             <div className="item__md">
-              <Markdown>{content}</Markdown>
+              {/* GitHub 템플릿의 <!-- 안내 주석 -->이 글자로 보이지 않도록 HTML은 건너뜀 */}
+              <Markdown skipHtml={item.type !== 'doc'}>{content}</Markdown>
             </div>
-          ) : (
-            <p className="item__memo">{content}</p>
-          ))}
-
-          {item.body && <p className="item__memo">{item.body}</p>}
+          )}
 
           <footer className="item__foot">
             <span>
               {[item.author, item.updatedAt].filter(Boolean).join(' · ')}
-              {item.related.length > 0 && <> · 관련 {item.related.map((n) => `#${n}`).join(', ')}</>}
             </span>
             {item.type === 'doc' ? (
               <span className="item__actions">

@@ -235,17 +235,3 @@ p {
 }
 
 /* Avatar (공용) */
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  border-radius: 50%;
-  color: #fff;
-  font-weight: 700;
-  line-height: 1;
-  user-select: none;
-}
-
-.avatar--ring {
-  box-shadow: 0 0 0 2px var(--bg);
-}

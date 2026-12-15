@@ -18,7 +18,7 @@ const EMOJIS = ['📦', '🛒', '🖥️', '📱', '☁️', '🛠️', '🧪', 
  * - 페이지가 없으면 새로 만들고 워크스페이스에 추가
  */
 export default function AddRepoPage() {
-  const { user, refreshRepos } = useOutletContext();
+  const { user, refreshRepos, unlinkIfExpired } = useOutletContext();
   const navigate = useNavigate();
   const [repos, setRepos] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -28,8 +28,12 @@ export default function AddRepoPage() {
   const load = useCallback(async () => setRepos(await listGithubRepos(user)), [user]);
 
   useEffect(() => {
-    if (user.github) load();
-  }, [user.github, load]);
+    if (!user.github) return;
+    load().catch((err) => {
+      setError(err.message);
+      unlinkIfExpired(err);
+    });
+  }, [user.github, load, unlinkIfExpired]);
 
   const run = async (id, fn) => {
     setError('');
@@ -40,6 +44,7 @@ export default function AddRepoPage() {
       return true;
     } catch (err) {
       setError(err.message || '요청에 실패했어요.');
+      unlinkIfExpired(err);
       return false;
     } finally {
       setBusyId(null);
@@ -98,7 +103,7 @@ export default function AddRepoPage() {
       )}
 
       {!repos ? (
-        <p className="ws-muted">GitHub 레포를 불러오는 중…</p>
+        !error && <p className="ws-muted">GitHub 레포를 불러오는 중…</p>
       ) : repos.length === 0 ? (
         <div className="ws-empty">
           <GitHubIcon width={28} height={28} />
