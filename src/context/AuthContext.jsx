@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { fetchGithubLogin, endGithubSession } from '../api/auth.js';
 
 const AuthContext = createContext(null);
 const STORAGE_KEY = 'auth_user';
@@ -13,8 +14,7 @@ function loadUser() {
 }
 
 /**
- * 임시 인증 상태 관리.
- * 백엔드(GitHub OAuth 등)가 준비되면 login/logout 내부만 실제 API 호출로 교체하면 됩니다.
+ * 인증 상태 관리. 사용자 정보는 localStorage에 두고, GitHub 연동 여부만 백엔드 세션을 따른다.
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(loadUser);
@@ -28,14 +28,31 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // GitHub 세션을 먼저 끊어야 다음 새로고침 때 자동으로 다시 로그인되지 않음
   const logout = useCallback(() => {
-    setUser(null);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* 무시 */
-    }
+    endGithubSession().finally(() => {
+      setUser(null);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        /* 무시 */
+      }
+    });
   }, []);
+
+  // 앱을 열 때(새로고침, GitHub OAuth에서 돌아온 직후 포함) 백엔드 세션 기준으로 연동 상태를 맞춤
+  useEffect(() => {
+    fetchGithubLogin().then((github) => {
+      if (github === undefined) return;
+      const current = loadUser();
+      if (current) {
+        if (current.github !== github) login({ ...current, github });
+      } else if (github) {
+        // GitHub로 로그인하고 돌아온 경우
+        login({ name: github, github, role: 'member', provider: 'github' });
+      }
+    });
+  }, [login]);
 
   // 설정 화면에서 프로필·GitHub 연동이 바뀌었을 때 현재 사용자 정보 갱신
   const updateUser = login;

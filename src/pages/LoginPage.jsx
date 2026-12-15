@@ -16,7 +16,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
-  const [submitError, setSubmitError] = useState('');
+  const [submitError, setSubmitError] = useState(
+    location.state?.githubError ? 'GitHub 로그인에 실패했어요. 다시 시도해 주세요.' : '',
+  );
   const [pending, setPending] = useState(null); // 'github' | 'email' | null
 
   if (isLoggedIn) return <Navigate to={redirectTo} replace />;

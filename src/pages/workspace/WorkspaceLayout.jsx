@@ -58,7 +58,11 @@ export default function WorkspaceLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userKey, github]);
 
-  if (!isLoggedIn) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!isLoggedIn) {
+    // 로그아웃 상태에서 GitHub 로그인에 실패하면 백엔드가 ?github=error로 여기에 보냄 → 로그인 화면에서 안내
+    const githubError = new URLSearchParams(location.search).get('github') === 'error';
+    return <Navigate to="/login" replace state={{ from: location.pathname, githubError }} />;
+  }
 
   return (
     <div className="ws">
