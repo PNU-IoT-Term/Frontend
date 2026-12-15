@@ -14,7 +14,7 @@ export const TEST_ACCOUNT = {
   email: 'test',
   password: 'qwer1234',
   name: '테스트 사용자',
-  github: 'test-dev', // GitHub 연동된 상태로 시작 (예제 레포가 보이도록)
+  github: null,
   role: 'member',
 };
 

@@ -11,10 +11,8 @@ const docToItem = (doc) => ({
   type: 'doc',
   env: doc.tags ?? [],
   labels: [],
-  related: [], // 백엔드 문서에는 없음. ItemRow가 배열로 읽음
   // 서버 시간(UTC)을 로컬 날짜 YYYY-MM-DD로. 그냥 자르면 한국 오전 9시 전 글이 전날로 보임
   updatedAt: new Date(doc.updatedAt).toLocaleDateString('sv-SE'),
-  verified: 0,
 });
 
 /**

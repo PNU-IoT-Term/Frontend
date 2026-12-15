@@ -17,23 +17,33 @@ export const repoPath = (id) => `/mypage/repos/${id}`;
 /**
  * 사용자 페이지(워크스페이스) 공통 레이아웃.
  * 노션처럼 왼쪽 사이드바에 GitHub에서 참여 중인 레포 페이지 목록, 오른쪽에 선택한 페이지 내용을 보여준다.
- * 하위 페이지는 useOutletContext()로 { user, repos, loading }을 받는다.
+ * 하위 페이지는 useOutletContext()로 { user, repos, loading, reposError, ... }을 받는다.
  */
 export default function WorkspaceLayout() {
-  const { user, isLoggedIn, logout } = useAuth();
+  const { user, isLoggedIn, logout, updateUser } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const userKey = user?.email ?? user?.name;
 
   const [repos, setRepos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [reposError, setReposError] = useState('');
 
   const github = user?.github;
+
+  // GitHub 세션이 끊겼으면(401) 화면의 연동 상태도 해제해 다시 연동할 수 있게 함
+  const unlinkIfExpired = useCallback(
+    (err) => {
+      if (err.status === 401) updateUser({ ...user, github: null });
+    },
+    [user, updateUser],
+  );
 
   // 워크스페이스 레포 목록 다시 불러오기 (레포 추가·제거 후 사이드바 갱신용)
   const refreshRepos = useCallback(async () => {
     if (!user?.github) return setRepos([]);
     setRepos(await listMyRepos(user));
+    setReposError('');
   }, [user]);
 
   // 레포는 GitHub 연동 계정 기준이므로, 연동되지 않았으면 비워 둠
@@ -41,16 +51,25 @@ export default function WorkspaceLayout() {
     if (!userKey) return;
     if (!github) {
       setRepos([]);
+      setReposError('');
       setLoading(false);
       return;
     }
     let alive = true;
     setLoading(true);
-    listMyRepos(user).then((data) => {
-      if (!alive) return;
-      setRepos(data);
-      setLoading(false);
-    });
+    listMyRepos(user)
+      .then((data) => {
+        if (!alive) return;
+        setRepos(data);
+        setReposError('');
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setRepos([]);
+        setReposError(err.message);
+        unlinkIfExpired(err);
+      })
+      .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
@@ -108,6 +127,8 @@ export default function WorkspaceLayout() {
             <p className="ws__empty">불러오는 중…</p>
           ) : !github ? (
             <p className="ws__empty">GitHub 연동이 필요해요.</p>
+          ) : reposError ? (
+            <p className="ws__empty">{reposError}</p>
           ) : repos.length === 0 ? (
             <p className="ws__empty">아직 추가한 레포가 없어요.</p>
           ) : (
@@ -143,7 +164,7 @@ export default function WorkspaceLayout() {
       </aside>
 
       <div className="ws__main">
-        <Outlet context={{ user, repos, loading, refreshRepos }} />
+        <Outlet context={{ user, repos, loading, reposError, refreshRepos, unlinkIfExpired }} />
       </div>
     </div>
   );
