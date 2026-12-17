@@ -6,13 +6,13 @@
  *   POST   /api/v1/auth/login      → loginWithEmail
  *   POST   /api/v1/auth/signup     → signupWithEmail
  *   POST   /api/v1/auth/logout     → logout
- *   GET    /api/v1/github/login    → connectGithub (GitHub 동의 화면으로 이동)
+ *   GET    /api/v1/github/login    → loginWithGithub, connectGithub (GitHub 동의 화면으로 이동)
  *   GET    /api/v1/github/me       → 연동된 GitHub login
  *   DELETE /api/v1/github/session  → disconnectGithub, logout
- * 가입·로그인은 이메일로만 하고, GitHub는 로그인한 뒤 설정 화면에서 연동한다.
- * 백엔드가 OAuth를 마치면 /mypage/settings로 돌아온다 (실패 시 ?github=error).
+ * OAuth는 로그인과 연동이 같은 경로를 쓴다. 로그인하지 않았으면 백엔드가 GitHub 계정으로 로그인시켜 /mypage로,
+ * 이미 로그인했으면 연동만 하고 /mypage/settings로 돌려보낸다 (실패 시 /mypage/settings?github=error).
  *
- * 화면에서 쓰는 사용자 형태: { name, email, role: 'member'|'admin', provider, github }
+ * 화면에서 쓰는 사용자 형태: { name, email, role: 'member'|'admin', provider: 'email'|'github', github }
  */
 
 const GITHUB_SESSION_URL = '/api/v1/github/session';
@@ -44,7 +44,7 @@ async function fetchGithubLogin() {
 
 const toUser = async ({ name, email, role, provider }) => ({
   name,
-  email,
+  email: provider === 'github' ? null : email, // GitHub 계정은 이메일 자리에 내부 식별자가 들어 있음
   role,
   provider,
   github: await fetchGithubLogin(),
@@ -95,6 +95,8 @@ export function connectGithub() {
   window.location.assign('/api/v1/github/login');
   return new Promise(() => {});
 }
+
+export const loginWithGithub = connectGithub;
 
 export async function disconnectGithub(user) {
   const res = await fetch(GITHUB_SESSION_URL, { method: 'DELETE' });

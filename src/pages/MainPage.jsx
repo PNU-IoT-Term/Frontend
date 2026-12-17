@@ -299,7 +299,7 @@ export default function MainPage() {
         <div className="container">
           <div className="cta">
             <h2>팀의 해결 경험을 기술 자산으로 남기세요</h2>
-            <p>이메일로 가입하고, 첫 해결 사례를 기록해 보세요.</p>
+            <p>GitHub 계정으로 시작하고, 첫 해결 사례를 기록해 보세요.</p>
             <Link to={isLoggedIn ? '/mypage' : '/login'} className="btn btn--light">
               {isLoggedIn ? '내 워크스페이스로' : '무료로 시작하기'}
               <ArrowRightIcon width={18} height={18} />
