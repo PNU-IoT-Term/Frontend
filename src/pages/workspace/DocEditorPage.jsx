@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { getDoc, createDoc, updateDoc } from '../../api/docs.js';
 import TagInput from '../../components/TagInput.jsx';
 import { toTag } from '../../utils/validation.js';
@@ -31,6 +32,7 @@ function AutoTextarea(props) {
 export default function DocEditorPage() {
   const { docId } = useParams();
   const navigate = useNavigate();
+  const { logoutIfExpired } = useAuth();
   const isEdit = !!docId;
 
   const [form, setForm] = useState(EMPTY);
@@ -45,24 +47,31 @@ export default function DocEditorPage() {
   useEffect(() => {
     if (!isEdit) return;
     let alive = true;
-    getDoc(docId).then((doc) => {
-      if (!alive) return;
-      if (!doc) setLoadError('글을 찾을 수 없어요.');
-      else {
-        const loaded = {
-          title: doc.title,
-          tags: doc.tags ?? [],
-          content: doc.content ?? '',
-        };
-        setForm(loaded);
-        setInitial(loaded);
-      }
-      setReady(true);
-    });
+    getDoc(docId)
+      .then((doc) => {
+        if (!alive) return;
+        if (!doc) setLoadError('글을 찾을 수 없어요.');
+        else {
+          const loaded = {
+            title: doc.title,
+            tags: doc.tags ?? [],
+            content: doc.content ?? '',
+          };
+          setForm(loaded);
+          setInitial(loaded);
+        }
+        setReady(true);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setLoadError(err.message || '글을 불러오지 못했어요.');
+        setReady(true);
+        logoutIfExpired(err);
+      });
     return () => {
       alive = false;
     };
-  }, [docId, isEdit]);
+  }, [docId, isEdit, logoutIfExpired]);
 
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initial), [form, initial]);
 
@@ -116,7 +125,12 @@ export default function DocEditorPage() {
       else await createDoc(form);
       navigate(DOCS_PATH);
     } catch (err) {
-      setSubmitError(err.message || '저장하지 못했어요.');
+      // 401이어도 로그인 화면으로 보내지 않음: 작성 중인 글이 사라짐
+      setSubmitError(
+        err.status === 401
+          ? '로그인이 만료됐어요. 새 탭에서 로그인한 뒤 다시 저장해 주세요. 작성한 내용은 그대로 있어요.'
+          : err.message || '저장하지 못했어요.',
+      );
       setSaving(false);
     }
   };
