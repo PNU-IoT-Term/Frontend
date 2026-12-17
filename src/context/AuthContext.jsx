@@ -1,64 +1,60 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { fetchGithubLogin, endGithubSession } from '../api/auth.js';
+import { fetchCurrentUser, logout as requestLogout } from '../api/auth.js';
 
 const AuthContext = createContext(null);
-const STORAGE_KEY = 'auth_user';
 
-function loadUser() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
+// 목업 로그인이 남긴 값. mock_users에는 비밀번호가 그대로 들어 있어 지움
+const LEGACY_KEYS = ['auth_user', 'mock_users', 'mock_account_overrides'];
 
 /**
- * 인증 상태 관리. 사용자 정보는 localStorage에 두고, GitHub 연동 여부만 백엔드 세션을 따른다.
+ * 인증 상태 관리. 로그인 여부는 백엔드의 쿠키 세션을 따르고, 브라우저에는 저장하지 않는다.
  */
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(loadUser);
+  const [user, setUser] = useState(undefined); // undefined: 확인 중, null: 로그아웃
+  const [sessionExpired, setSessionExpired] = useState(false);
 
-  const login = useCallback((nextUser = { name: '게스트' }) => {
+  const login = useCallback((nextUser) => {
     setUser(nextUser);
+    setSessionExpired(false);
+  }, []);
+
+  // 쿠키를 지우지 못했으면 새로고침 때 다시 로그인되므로, 로그아웃된 것처럼 보이지 않게 함
+  const logout = useCallback(async () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
+      await requestLogout();
+      setUser(null);
     } catch {
-      /* 저장 실패는 무시 */
+      window.alert('로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   }, []);
 
-  // GitHub 세션을 먼저 끊어야 다음 새로고침 때 자동으로 다시 로그인되지 않음
-  const logout = useCallback(() => {
-    endGithubSession().finally(() => {
-      setUser(null);
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        /* 무시 */
-      }
-    });
+  // API가 401이면 로그인 화면으로 보냄 (각 레이아웃이 user가 없으면 /login으로 이동)
+  const logoutIfExpired = useCallback((err) => {
+    if (err.status !== 401) return;
+    setUser(null);
+    setSessionExpired(true);
   }, []);
 
-  // 앱을 열 때(새로고침, GitHub OAuth에서 돌아온 직후 포함) 백엔드 세션 기준으로 연동 상태를 맞춤
+  // 앱을 열 때(새로고침, GitHub OAuth에서 돌아온 직후 포함) 쿠키로 로그인 상태를 확인
   useEffect(() => {
-    fetchGithubLogin().then((github) => {
-      if (github === undefined) return;
-      const current = loadUser();
-      if (current) {
-        if (current.github !== github) login({ ...current, github });
-      } else if (github) {
-        // GitHub로 로그인하고 돌아온 경우
-        login({ name: github, github, role: 'member', provider: 'github' });
-      }
-    });
-  }, [login]);
+    try {
+      LEGACY_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      /* 무시 */
+    }
+    fetchCurrentUser().then(setUser, () => setUser(null));
+  }, []);
+
+  // 확인 전에 그리면 로그인한 사용자도 새로고침 때 /login으로 튕김
+  if (user === undefined) return null;
 
   // 설정 화면에서 프로필·GitHub 연동이 바뀌었을 때 현재 사용자 정보 갱신
-  const updateUser = login;
+  const updateUser = setUser;
 
   return (
-    <AuthContext.Provider value={{ user, isLoggedIn: !!user, login, logout, updateUser }}>
+    <AuthContext.Provider
+      value={{ user, isLoggedIn: !!user, sessionExpired, login, logout, logoutIfExpired, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

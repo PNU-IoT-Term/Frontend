@@ -5,7 +5,7 @@ import { updateProfile, connectGithub, disconnectGithub } from '../../api/auth.j
 import { getTheme, setTheme } from '../../utils/theme.js';
 import { GitHubIcon, LogoutIcon, CheckIcon } from '../../components/Icons.jsx';
 
-const PROVIDER_LABEL = { email: '이메일', github: 'GitHub' };
+const PROVIDER_LABEL = { email: '이메일' };
 
 const THEMES = [
   { id: 'system', label: '시스템 설정' },
@@ -122,10 +122,10 @@ function ProfileSection({ user, updateUser }) {
 
       <div className="settings__row">
         <div>
-          <strong>{user.email ? '아이디' : 'GitHub 계정'}</strong>
+          <strong>이메일</strong>
           <p>로그인에 사용하는 계정이에요.</p>
         </div>
-        <span className="settings__value">{user.email ?? user.github}</span>
+        <span className="settings__value">{user.email}</span>
       </div>
 
       <div className="settings__row">
@@ -146,7 +146,6 @@ function GithubSection({ user, updateUser }) {
     searchParams.get('github') === 'error' ? 'GitHub 연동에 실패했어요. 다시 시도해 주세요.' : '',
   );
   const connected = !!user.github;
-  const locked = user.provider === 'github';
 
   const run = async (fn) => {
     setError('');
@@ -188,8 +187,7 @@ function GithubSection({ user, updateUser }) {
             type="button"
             className="btn btn--ghost btn--sm"
             onClick={handleDisconnect}
-            disabled={busy || locked}
-            title={locked ? 'GitHub로 가입한 계정은 연동을 해제할 수 없어요' : undefined}
+            disabled={busy}
           >
             {busy ? '해제 중…' : '연동 해제'}
           </button>
@@ -204,7 +202,6 @@ function GithubSection({ user, updateUser }) {
           </button>
         )}
       </div>
-      {locked && <p className="settings__note">GitHub로 가입한 계정은 연동을 해제할 수 없어요.</p>}
       {error && <p className="field__error">{error}</p>}
     </section>
   );

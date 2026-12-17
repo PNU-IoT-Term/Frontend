@@ -72,23 +72,6 @@
   width: 100%;
 }
 
-.login__divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 24px 0;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
-.login__divider::before,
-.login__divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
 /* Form fields */
 .field {
   margin-bottom: 16px;
@@ -213,42 +196,6 @@
   text-underline-offset: 2px;
 }
 
-/* 개발 모드 전용 테스트 계정 안내 */
-.login__test {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 20px;
-  padding: 10px 12px;
-  border: 1px dashed var(--border);
-  border-radius: 10px;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.login__test code {
-  color: var(--text);
-  font-size: 0.8rem;
-}
-
-.login__test button {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.78rem;
-  cursor: pointer;
-}
-
-.login__test button:hover:not(:disabled) {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
 @media (max-width: 860px) {
   .login__inner {
     grid-template-columns: 1fr;
@@ -274,8 +221,4 @@
   .login__card {
     padding: 28px 20px;
   }
-}
-
-.login__test + .login__test {
-  margin-top: 8px;
 }
