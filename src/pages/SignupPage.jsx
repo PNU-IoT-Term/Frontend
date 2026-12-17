@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { signupWithEmail } from '../api/auth.js';
-import { CheckIcon } from '../components/Icons.jsx';
+import { loginWithGithub, signupWithEmail } from '../api/auth.js';
+import { GitHubIcon, CheckIcon } from '../components/Icons.jsx';
 import AuthLayout from '../components/AuthLayout.jsx';
 import { EMAIL_RE, PASSWORD_RULES, isValidPassword } from '../utils/validation.js';
 
@@ -15,7 +15,8 @@ export default function SignupPage() {
   const [form, setForm] = useState(INITIAL);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(null); // 'github' | 'email' | null
+  const busy = pending !== null;
 
   if (isLoggedIn) return <Navigate to="/mypage" replace />;
 
@@ -28,6 +29,12 @@ export default function SignupPage() {
   const finish = (user) => {
     login(user);
     navigate('/mypage', { replace: true });
+  };
+
+  const handleGithub = () => {
+    setSubmitError('');
+    setPending('github');
+    loginWithGithub();
   };
 
   const validate = () => {
@@ -58,7 +65,7 @@ export default function SignupPage() {
     e.preventDefault();
     setSubmitError('');
     if (!validate()) return;
-    setBusy(true);
+    setPending('email');
     try {
       finish(
         await signupWithEmail({
@@ -70,7 +77,7 @@ export default function SignupPage() {
     } catch (err) {
       if (err.field) setErrors((prev) => ({ ...prev, [err.field]: err.message }));
       else setSubmitError(err.message || '회원가입에 실패했습니다.');
-      setBusy(false);
+      setPending(null);
     }
   };
 
@@ -94,6 +101,20 @@ export default function SignupPage() {
     <AuthLayout>
       <h2>회원가입</h2>
       <p className="login__sub">팀의 기술 지식을 함께 쌓아 보세요.</p>
+
+      <button
+        type="button"
+        className="btn btn--github login__full"
+        onClick={handleGithub}
+        disabled={busy}
+      >
+        <GitHubIcon width={20} height={20} />
+        {pending === 'github' ? 'GitHub로 이동 중…' : 'GitHub로 가입하기'}
+      </button>
+
+      <div className="login__divider">
+        <span>또는 이메일로 가입</span>
+      </div>
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="field">
@@ -177,7 +198,7 @@ export default function SignupPage() {
         )}
 
         <button type="submit" className="btn btn--primary login__full" disabled={busy}>
-          {busy ? '가입 중…' : '가입하기'}
+          {pending === 'email' ? '가입 중…' : '가입하기'}
         </button>
       </form>
 

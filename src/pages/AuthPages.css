@@ -72,6 +72,23 @@
   width: 100%;
 }
 
+.login__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.login__divider::before,
+.login__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
 /* Form fields */
 .field {
   margin-bottom: 16px;

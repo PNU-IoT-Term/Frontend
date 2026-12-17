@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { loginWithEmail } from '../api/auth.js';
+import { loginWithGithub, loginWithEmail } from '../api/auth.js';
+import { GitHubIcon } from '../components/Icons.jsx';
 import AuthLayout from '../components/AuthLayout.jsx';
 import { EMAIL_RE } from '../utils/validation.js';
 
@@ -15,14 +16,24 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
-  const [submitError, setSubmitError] = useState(sessionExpired ? '로그인이 만료됐어요. 다시 로그인해 주세요.' : '');
-  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState(() => {
+    if (location.state?.githubError) return 'GitHub 로그인에 실패했어요. 다시 시도해 주세요.';
+    return sessionExpired ? '로그인이 만료됐어요. 다시 로그인해 주세요.' : '';
+  });
+  const [pending, setPending] = useState(null); // 'github' | 'email' | null
+  const busy = pending !== null;
 
   if (isLoggedIn) return <Navigate to={redirectTo} replace />;
 
   const finish = (user) => {
     login(user);
     navigate(redirectTo, { replace: true });
+  };
+
+  const handleGithub = () => {
+    setSubmitError('');
+    setPending('github');
+    loginWithGithub();
   };
 
   const validate = () => {
@@ -38,19 +49,33 @@ export default function LoginPage() {
     e.preventDefault();
     setSubmitError('');
     if (!validate()) return;
-    setBusy(true);
+    setPending('email');
     try {
       finish(await loginWithEmail({ email: email.trim(), password }));
     } catch (err) {
       setSubmitError(err.message || '로그인에 실패했습니다.');
-      setBusy(false);
+      setPending(null);
     }
   };
 
   return (
     <AuthLayout>
           <h2>로그인</h2>
-          <p className="login__sub">로그인한 뒤 설정에서 GitHub를 연동하면 Issue와 PR을 모아 볼 수 있어요.</p>
+          <p className="login__sub">GitHub 계정으로 시작하면 Issue와 PR을 바로 연결할 수 있어요.</p>
+
+          <button
+            type="button"
+            className="btn btn--github login__full"
+            onClick={handleGithub}
+            disabled={busy}
+          >
+            <GitHubIcon width={20} height={20} />
+            {pending === 'github' ? 'GitHub로 이동 중…' : 'GitHub로 계속하기'}
+          </button>
+
+          <div className="login__divider">
+            <span>또는 이메일로 로그인</span>
+          </div>
 
           <form onSubmit={handleSubmit} noValidate>
             <div className="field">
@@ -105,7 +130,7 @@ export default function LoginPage() {
             )}
 
             <button type="submit" className="btn btn--primary login__full" disabled={busy}>
-              {busy ? '로그인 중…' : '로그인'}
+              {pending === 'email' ? '로그인 중…' : '로그인'}
             </button>
           </form>
 
