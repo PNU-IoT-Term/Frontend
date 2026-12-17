@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { listServices, listLogs, getLogStats, LEVELS } from '../../api/logs.js';
 import { SearchIcon, ChevronRightIcon } from '../../components/Icons.jsx';
 import LogChart, { LEVEL_LABEL } from './LogChart.jsx';
@@ -15,6 +16,7 @@ const PAGE_SIZE = 100;
  *   services=a,b  levels=error,warn  q=검색어  rid=요청 ID
  */
 export default function AdminLogsPage() {
+  const { logoutIfExpired } = useAuth();
   const [sp, setSp] = useSearchParams();
   const range = sp.get('range') ?? '1h';
   const customFrom = Number(sp.get('from')) || 0;
@@ -80,12 +82,17 @@ export default function AdminLogsPage() {
         setData({ filters, stats, ...page });
         setUpdatedAt(Date.now());
       })
-      .catch((err) => alive && setError(err.message || '로그를 불러오지 못했어요.'))
+      .catch((err) => {
+        if (!alive) return;
+        setError(err.message || '로그를 불러오지 못했어요.');
+        if (err.status === 403) setData(null);
+        logoutIfExpired(err);
+      })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [range, isCustom, customFrom, customTo, services, levels, q, rid, tick]);
+  }, [range, isCustom, customFrom, customTo, services, levels, q, rid, tick, logoutIfExpired]);
 
   const loadMore = async () => {
     if (!data?.nextCursor) return;
@@ -95,6 +102,7 @@ export default function AdminLogsPage() {
       setData((d) => ({ ...d, entries: [...d.entries, ...page.entries], nextCursor: page.nextCursor }));
     } catch (err) {
       setError(err.message || '로그를 더 불러오지 못했어요.');
+      logoutIfExpired(err);
     } finally {
       setMoreLoading(false);
     }
@@ -234,7 +242,7 @@ export default function AdminLogsPage() {
       )}
 
       {!data ? (
-        <p className="ws-muted">로그를 불러오는 중…</p>
+        !error && <p className="ws-muted">로그를 불러오는 중…</p>
       ) : (
         <div className={loading ? 'logs__content is-loading' : 'logs__content'}>
           {/* ── 요약 ── */}

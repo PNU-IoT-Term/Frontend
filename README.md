@@ -9,9 +9,10 @@ npm install
 npm run dev -- --host 127.0.0.1   # http://127.0.0.1:5173
 ```
 
-- `/api` 요청은 vite가 `http://localhost:8080`(데이터 백엔드)으로 프록시한다.
-- 관리자 로그·지표 화면은 기본으로 목업 데이터를 쓴다. 실제 로깅 백엔드를 쓰려면 `VITE_USE_MOCK_LOGS=false`, `VITE_USE_MOCK_METRICS=false`.
-- 개발용 계정: `test` / `qwer1234` (일반), `admin` / `qwer1234` (관리자)
+- `/api` 요청은 vite가 `http://localhost:8080`(데이터 백엔드)으로, `/api/logs`와 `/api/metrics`는 `http://localhost:8081`(log-api)로 프록시한다.
+- 관리자 로그·지표 화면은 `npm run dev`에서는 목업 데이터를 쓴다. 실제 log-api를 쓰려면 `VITE_USE_MOCK_LOGS=false VITE_USE_MOCK_METRICS=false npm run dev`. 배포 이미지는 실제 log-api를 쓴다.
+- 로그인은 백엔드의 이메일 계정을 쓰고, GitHub는 로그인한 뒤 설정 화면에서 연동한다. 일반 계정은 회원가입으로 만들고, 관리자는 백엔드를 `ADMIN_EMAIL`, `ADMIN_PASSWORD`와 함께 실행하면 만들어진다.
+- 로그인 쿠키는 `Secure`라서 로컬 http에서는 Chrome이나 Firefox를 쓴다 (Safari는 저장하지 않음).
 
 ## 컨테이너 이미지
 
@@ -34,7 +35,7 @@ docker build -t devledger-frontend .
 docker run --rm -p 8080:8080 --read-only --tmpfs /tmp --user 1000660000:0 --cap-drop ALL devledger-frontend
 ```
 
-로그·지표 백엔드를 실제로 붙일 때는 `--build-arg VITE_USE_MOCK_LOGS=false --build-arg VITE_USE_MOCK_METRICS=false`.
+로그·지표 화면을 목업 데이터로 빌드하려면 `--build-arg VITE_USE_MOCK_LOGS=true --build-arg VITE_USE_MOCK_METRICS=true`.
 
 ## 배포
 

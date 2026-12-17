@@ -7,9 +7,9 @@ WORKDIR /opt/app-root/src
 COPY --chown=1001:0 package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-# 로그·지표 백엔드가 준비되기 전까지는 목업 사용 (빌드 시 --build-arg로 false 지정)
-ARG VITE_USE_MOCK_LOGS=true
-ARG VITE_USE_MOCK_METRICS=true
+# 배포 이미지는 실제 로그·지표 백엔드(log-api)를 호출 (목업으로 빌드하려면 --build-arg로 true 지정)
+ARG VITE_USE_MOCK_LOGS=false
+ARG VITE_USE_MOCK_METRICS=false
 ENV VITE_USE_MOCK_LOGS=${VITE_USE_MOCK_LOGS} \
     VITE_USE_MOCK_METRICS=${VITE_USE_MOCK_METRICS}
 

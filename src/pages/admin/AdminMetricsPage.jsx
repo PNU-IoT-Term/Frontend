@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { listServices } from '../../api/logs.js';
 import { getMetrics, listMetricEvents, listPods } from '../../api/metrics.js';
 import MetricChart from './MetricChart.jsx';
@@ -11,6 +12,7 @@ const fmtCount = (v) => (v >= 100 ? Math.round(v).toLocaleString() : v >= 10 ? v
 const fmtPct = (v) => `${v >= 10 || Number.isInteger(v) ? Math.round(v) : v.toFixed(1)}%`;
 const fmtMs = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${Math.round(v)}ms`);
 const fmtCpu = (v) => `${Math.round(v)}m`;
+const orDash = (v, format) => (v == null ? '–' : format(v)); // 막 뜬 파드는 아직 값이 없을 수 있음
 const fmtMem = (v, axis) => (axis ? `${Math.round(v)}` : `${Math.round(v)} MiB`);
 
 const CHARTS = [
@@ -56,6 +58,7 @@ const SEVERITY = {
  */
 export default function AdminMetricsPage() {
   const navigate = useNavigate();
+  const { logoutIfExpired } = useAuth();
   const [sp, setSp] = useSearchParams();
   const range = sp.get('range') ?? '1h';
   const customFrom = Number(sp.get('from')) || 0;
@@ -105,12 +108,17 @@ export default function AdminMetricsPage() {
         setData({ win, metrics, events, pods });
         setUpdatedAt(Date.now());
       })
-      .catch((err) => alive && setError(err.message || '지표를 불러오지 못했어요.'))
+      .catch((err) => {
+        if (!alive) return;
+        setError(err.message || '지표를 불러오지 못했어요.');
+        if (err.status === 403) setData(null);
+        logoutIfExpired(err);
+      })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [range, isCustom, customFrom, customTo, services, tick]);
+  }, [range, isCustom, customFrom, customTo, services, tick, logoutIfExpired]);
 
   // 색은 전체 서비스 목록에서의 순서로 고정 (필터로 일부를 꺼도 그대로)
   const colorOf = useCallback((s) => allServices.indexOf(s) + 1 || 1, [allServices]);
@@ -230,11 +238,11 @@ export default function AdminMetricsPage() {
       )}
 
       {!data ? (
-        <p className="ws-muted">지표를 불러오는 중…</p>
+        !error && <p className="ws-muted">지표를 불러오는 중…</p>
       ) : (
         <div className={loading ? 'logs__content is-loading' : 'logs__content'}>
           <div className="logs__tiles">
-            {tiles.map((t) => (
+            {tiles?.map((t) => (
               <div key={t.label} className={`logs__tile${t.tone ? ` logs__tile--${t.tone}` : ''}`}>
                 <span>{t.label}</span>
                 <strong>{t.value}</strong>
@@ -364,9 +372,9 @@ export default function AdminMetricsPage() {
                           <span className="metrics__sub"> · {formatClock(p.lastRestartTs)}</span>
                         )}
                       </td>
-                      <td className="num">{fmtCpu(p.cpuMillicores)}</td>
-                      <td className="num">{fmtMem(p.memoryMiB)}</td>
-                      <td className="num">{formatAge(Date.now() - p.startedAt)}</td>
+                      <td className="num">{orDash(p.cpuMillicores, fmtCpu)}</td>
+                      <td className="num">{orDash(p.memoryMiB, (v) => fmtMem(v))}</td>
+                      <td className="num">{orDash(p.startedAt, (v) => formatAge(Date.now() - v))}</td>
                     </tr>
                   ))}
                 </tbody>
