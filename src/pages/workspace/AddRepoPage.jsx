@@ -25,7 +25,7 @@ export default function AddRepoPage() {
   const [openForm, setOpenForm] = useState(null); // 페이지 만들기 폼을 연 레포 id
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => setRepos(await listGithubRepos(user)), [user]);
+  const load = useCallback(async () => setRepos(await listGithubRepos()), []);
 
   useEffect(() => {
     if (!user.github) return;
@@ -53,7 +53,7 @@ export default function AddRepoPage() {
 
   // 사이드바 목록이 갱신된 뒤 새 페이지로 이동 (먼저 이동하면 '볼 수 없는 페이지'가 잠깐 보임)
   const handleCreate = async (repo, fields) => {
-    const ok = await run(repo.id, () => createRepoPage(user, repo.id, fields));
+    const ok = await run(repo.id, () => createRepoPage(repo.id, fields));
     if (ok) navigate(repoPath(repo.id));
   };
 
@@ -64,7 +64,7 @@ export default function AddRepoPage() {
       )
     )
       return;
-    run(repo.id, () => removeFromWorkspace(user, repo.id));
+    run(repo.id, () => removeFromWorkspace(repo.id));
   };
 
   if (!user.github) {
@@ -131,7 +131,7 @@ export default function AddRepoPage() {
                         <button
                           type="button"
                           className="btn btn--primary btn--xs"
-                          onClick={() => run(r.id, () => addToWorkspace(user, r.id))}
+                          onClick={() => run(r.id, () => addToWorkspace(r.id))}
                           disabled={busyId === r.id}
                         >
                           {busyId === r.id ? '추가 중…' : '워크스페이스에 추가'}

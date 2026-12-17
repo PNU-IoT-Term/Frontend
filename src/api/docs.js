@@ -1,6 +1,7 @@
 /**
  * 해결 기록 API. 기록은 레포에 속하지 않고 단체 전체가 함께 본다.
  * 같은 호스트의 /api 경로가 백엔드로 라우팅된다 (로컬 개발은 vite proxy).
+ * /documents는 로그인(auth_token 쿠키)이 필요하고, 없거나 만료되면 401 (err.status로 구분).
  *   GET    /api/v1/documents?tags=a,b → listDocs(tags)  (모든 태그를 가진 글만, AND)
  *   GET    /api/v1/documents/:id   → getDoc
  *   POST   /api/v1/documents       → createDoc
@@ -14,7 +15,11 @@ async function request(path, options) {
   const res = await fetch(`/api/v1${path}`, options);
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    const err = new Error(body?.error ?? `요청에 실패했어요. (${res.status})`);
+    const err = new Error(
+      res.status === 401
+        ? '로그인이 만료됐어요. 다시 로그인해 주세요.'
+        : body?.error ?? `요청에 실패했어요. (${res.status})`,
+    );
     err.status = res.status;
     throw err;
   }

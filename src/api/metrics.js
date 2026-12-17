@@ -38,7 +38,10 @@ async function request(path, params) {
   const res = await fetch(`/api/metrics/v1${path}${query ? `?${query}` : ''}`);
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    const err = new Error(body?.error ?? `지표를 불러오지 못했어요. (${res.status})`);
+    // 백엔드 메시지는 한국어. 403은 화면이 관리자인데 토큰의 role이 예전 값일 때라 다시 로그인하면 풀림
+    const message =
+      res.status === 403 ? '관리자 권한을 확인하지 못했어요. 로그아웃한 뒤 다시 로그인해 주세요.' : body?.error;
+    const err = new Error(message ?? `지표를 불러오지 못했어요. (${res.status})`);
     err.status = res.status;
     throw err;
   }

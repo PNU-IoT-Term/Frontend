@@ -42,7 +42,7 @@ export default function WorkspaceLayout() {
   // 워크스페이스 레포 목록 다시 불러오기 (레포 추가·제거 후 사이드바 갱신용)
   const refreshRepos = useCallback(async () => {
     if (!user?.github) return setRepos([]);
-    setRepos(await listMyRepos(user));
+    setRepos(await listMyRepos());
     setReposError('');
   }, [user]);
 
@@ -57,7 +57,7 @@ export default function WorkspaceLayout() {
     }
     let alive = true;
     setLoading(true);
-    listMyRepos(user)
+    listMyRepos()
       .then((data) => {
         if (!alive) return;
         setRepos(data);
@@ -78,9 +78,7 @@ export default function WorkspaceLayout() {
   }, [userKey, github]);
 
   if (!isLoggedIn) {
-    // 로그아웃 상태에서 GitHub 로그인에 실패하면 백엔드가 ?github=error로 여기에 보냄 → 로그인 화면에서 안내
-    const githubError = new URLSearchParams(location.search).get('github') === 'error';
-    return <Navigate to="/login" replace state={{ from: location.pathname, githubError }} />;
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
   return (

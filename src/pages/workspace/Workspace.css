@@ -752,12 +752,6 @@
   color: #fff;
 }
 
-.settings__note {
-  margin-top: 8px;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
 .segmented {
   display: inline-flex;
   flex-shrink: 0;

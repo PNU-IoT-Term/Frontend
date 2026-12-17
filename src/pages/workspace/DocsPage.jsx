@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { listDocs, listTags, deleteDoc } from '../../api/docs.js';
 import { NoteIcon, PlusIcon } from '../../components/Icons.jsx';
 import { ItemRow } from './RepoPage.jsx';
@@ -24,21 +25,32 @@ export default function DocsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tagsParam = searchParams.get('tags') ?? '';
   const selected = useMemo(() => tagsParam.split(',').filter(Boolean), [tagsParam]);
+  const { logoutIfExpired } = useAuth();
   const [docs, setDocs] = useState(null);
+  const [error, setError] = useState('');
   const [allTags, setAllTags] = useState([]);
 
   // 선택이 빠르게 바뀌어도 마지막 선택의 결과만 반영
   useEffect(() => {
     let alive = true;
-    listDocs(selected).then((data) => alive && setDocs(data));
+    setError('');
+    listDocs(selected)
+      .then((data) => alive && setDocs(data))
+      .catch((err) => {
+        if (!alive) return;
+        setError(err.message || '해결 기록을 불러오지 못했어요.');
+        logoutIfExpired(err);
+      });
     return () => {
       alive = false;
     };
-  }, [selected]);
+  }, [selected, logoutIfExpired]);
 
   useEffect(() => {
     let alive = true;
-    listTags().then((data) => alive && setAllTags(data));
+    listTags()
+      .then((data) => alive && setAllTags(data))
+      .catch(() => {}); // 태그 필터만 안 보이고 목록은 그대로 볼 수 있음
     return () => {
       alive = false;
     };
@@ -93,7 +105,11 @@ export default function DocsPage() {
         </div>
       )}
 
-      {!docs ? (
+      {error ? (
+        <p className="login__alert" role="alert">
+          {error}
+        </p>
+      ) : !docs ? (
         <p className="ws-muted">불러오는 중…</p>
       ) : docs.length === 0 && selected.length > 0 ? (
         <p className="ws-muted">선택한 환경을 모두 가진 기록이 없어요.</p>
